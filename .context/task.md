@@ -2,6 +2,4 @@
 
 No hay tarea activa.
 
-La documentación del proyecto está alineada con la implementación actual: README, AGENTS, `.env.example`, `.context/*` y las especificaciones funcionales `specs/001-video-creation` a `specs/010-future-advertising`, incluidas sus checklists `tasks.md`.
-
-Cualquier nuevo trabajo debe partir de una spec o propuesta de REQ y una rama `feature/<nombre>`.
+El enlace al repositorio `https://github.com/lualab-xyz/elfocam` quedó integrado en el footer (`FEAT-0007:REQ-4.5`, tarea `T6`). La documentación del proyecto sigue alineada con la implementación actual.

@@ -31,6 +31,7 @@ La página pública presenta el producto, explica su funcionamiento, invita a ju
 - **FEAT-0007:REQ-4.2** — En escritorio, el footer distribuye el contenido en columnas equilibradas. En móvil se apila sin recortes ni desbordamiento horizontal a 320 y 390 px, y los enlaces y controles interactivos ofrecen objetivos táctiles de al menos 44 px, salvo los enlaces inline de la atribución y del bloque de autoría.
 - **FEAT-0007:REQ-4.3** — En móvil, el bloque musical apila en filas el título, la atribución y los controles a ancho completo; el control musical queda dentro de su ranura y por encima de la línea inferior. El bloque de autoría mantiene visible el salto de línea tras «Bruno Grillo» y sus enlaces inline usan `min-height: 0`.
 - **FEAT-0007:REQ-4.4** — El bloque musical del pie se presenta sin encabezado textual, con la atribución a 10 px en hasta dos líneas junto a un icono circular (`border-radius: 50%`), y con todo el dock en forma de píldora (`border-radius >= altura / 2`). `.footer-bottom` no tiene padding superior ni borde superior.
+- **FEAT-0007:REQ-4.5** — El footer incluye en su grupo de navegación un enlace visible y bilingüe al repositorio `https://github.com/lualab-xyz/elfocam` («Código en GitHub» / «Source on GitHub»), con `target="_blank"` y `rel="noreferrer"`. En móvil mantiene un objetivo táctil de al menos 44 px y no provoca desbordamiento horizontal a 320 y 390 px.
 
 ### 5. Experiencia pública
 

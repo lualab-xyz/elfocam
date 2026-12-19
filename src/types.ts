@@ -81,3 +81,4 @@ export const APP_URL = import.meta.env?.VITE_APP_URL || 'https://elfocam.lualab.
 export const APP_HANDLE = import.meta.env?.VITE_SOCIAL_HANDLE || '@elfocam.ig'
 export const INSTAGRAM_URL =
   import.meta.env?.VITE_INSTAGRAM_URL || 'https://www.instagram.com/elfocam.ig/'
+export const REPOSITORY_URL = 'https://github.com/lualab-xyz/elfocam'

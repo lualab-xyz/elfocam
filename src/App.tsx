@@ -30,7 +30,7 @@ import { VideoStudio } from './components/VideoStudio'
 import { getCopy, HUD_MONTHS, persistLanguage, readStoredLanguage } from './i18n'
 import { findMusicTrack, randomMusicTrack } from './lib/audioAssets'
 import { assetUrl } from './lib/assets'
-import { APP_HANDLE, INSTAGRAM_URL } from './types'
+import { APP_HANDLE, INSTAGRAM_URL, REPOSITORY_URL } from './types'
 import type { AppMode, Language, MusicSelection } from './types'
 
 type DialogKind = 'privacy' | null
@@ -224,6 +224,7 @@ function App() {
           <div className="footer-links">
             <a href="#como-funciona">{copy.footerHow}</a>
             <button type="button" onClick={() => setDialog('privacy')}>{copy.footerPrivacy}</button>
+            <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">{copy.footerRepo}</a>
           </div>
           <div className="footer-socials">
             <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label={copy.footerInstagramAria}><InstagramIcon size={19} /></a>

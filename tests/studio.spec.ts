@@ -1366,6 +1366,32 @@ test('test_FEAT0005_REQ51_footer_credits_bruno_grillo_and_lualab_with_accessible
   await expect(about.getByRole('link', { name: 'lualab.xyz', exact: true })).toHaveAttribute('href', 'https://lualab.xyz')
 })
 
+test('test_FEAT0007_REQ45_footer_links_to_github_repository_in_both_languages', async ({ page }) => {
+  await page.goto('./')
+  const repo = page.locator('.footer-links').getByRole('link', { name: 'Código en GitHub', exact: true })
+  await expect(repo).toBeVisible()
+  await expect(repo).toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
+  await expect(repo).toHaveAttribute('target', '_blank')
+  await expect(repo).toHaveAttribute('rel', 'noreferrer')
+
+  await page.locator('.language-flags').getByRole('button', { name: 'English' }).click()
+  const repoEn = page.locator('.footer-links').getByRole('link', { name: 'Source on GitHub', exact: true })
+  await expect(repoEn).toBeVisible()
+  await expect(repoEn).toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
+  await expect(repoEn).toHaveAttribute('target', '_blank')
+  await expect(repoEn).toHaveAttribute('rel', 'noreferrer')
+
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 700 })
+    await page.goto('./')
+    const link = page.locator('.footer-links a[href="https://github.com/lualab-xyz/elfocam"]')
+    await link.scrollIntoViewIfNeeded()
+    await expect(link).toBeVisible()
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+})
+
 test('test_FEAT0007_REQ41_FEAT0003_REQ113_REQ42_footer_docks_music_without_losing_track_or_playback', async ({ page }) => {
   await page.goto('./')
   const dock = page.locator('.music-dock')
