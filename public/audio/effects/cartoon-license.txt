@@ -1,0 +1,127 @@
+Pack downloaded from Freesound
+----------------------------------------
+
+"Cartoon Sound Effects: Pops, Bubbles, Boings and Slide Whistles"
+
+This Pack of sounds contains sounds by the following user:
+ - Qvantor ( https://freesound.org/people/Qvantor/ )
+
+You can find this pack online at: https://freesound.org/people/Qvantor/packs/46823/
+
+
+Pack description
+----------------
+
+30 cartoon sound effects for games, animation and video: pops, bubbles, boings, slide whistles and toys.
+
+Pops and blinks: cartoon pop, mouth pop, cork pop, cartoon plop, cartoon pops popping, cartoon eye blink, cartoon wink ting.
+Bubbles: cartoon bubble pop, underwater bubbles rising, bubbling cauldron boiling.
+Boings and bounces: cartoon boing, jaw harp boing, comedic spring boing doorstop, cartoon boink, cartoon jump, cartoon bounce boing boing, cartoon wobble jelly, rubber band twang.
+Slide whistles and falls: slide whistle up, slide whistle down, slide whistle up and down, cartoon siren whistle, cartoon falling whistle, cartoon fall and thud, bomb falling whistle, cartoon zip run away, cartoon spin whirl.
+Toys: cartoon bonk head hit, clown horn honk honk, squeaky toy.
+
+Made in Chisper, a free wavetable synth that runs in the browser (&lt;a href=&quot;https://chisper.qvantor.org&quot; rel=&quot;nofollow&quot;&gt;https://chisper.qvantor.org&lt;/a&gt;): sines, triangles and instrument wavetables under pitch envelopes, contours and wobbles drawn as LFO shapes, breath noise through a filter that follows the pitch, the synth&#x27;s own drive, echo and reverb. No recorded samples.
+Every sound links to its preset: open it, play the notes and tweak it to render your own version.
+
+Stereo WAV, 48 kHz, 24-bit, starting right at the sound, loudness-matched (the loudest 100 ms at about -15 LUFS; peaks under -1 dBTP). CC0: free for any use, no credit needed.
+
+
+Licenses in this Pack (see below for individual sound licenses)
+---------------------------------------------------------------
+
+Creative Commons 0: http://creativecommons.org/publicdomain/zero/1.0/
+
+
+Sounds in this Pack
+-------------------
+
+  * 882291__qvantor__squeaky-toy.wav.wav
+    * url: https://freesound.org/s/882291/
+    * license: Creative Commons 0
+  * 882290__qvantor__clown-horn-honk-honk.wav.wav
+    * url: https://freesound.org/s/882290/
+    * license: Creative Commons 0
+  * 882289__qvantor__cartoon-bonk-head-hit.wav.wav
+    * url: https://freesound.org/s/882289/
+    * license: Creative Commons 0
+  * 882288__qvantor__cartoon-spin-whirl.wav.wav
+    * url: https://freesound.org/s/882288/
+    * license: Creative Commons 0
+  * 882287__qvantor__cartoon-zip-run-away.wav.wav
+    * url: https://freesound.org/s/882287/
+    * license: Creative Commons 0
+  * 882286__qvantor__bomb-falling-whistle.wav.wav
+    * url: https://freesound.org/s/882286/
+    * license: Creative Commons 0
+  * 882285__qvantor__cartoon-fall-and-thud.wav.wav
+    * url: https://freesound.org/s/882285/
+    * license: Creative Commons 0
+  * 882284__qvantor__cartoon-falling-whistle.wav.wav
+    * url: https://freesound.org/s/882284/
+    * license: Creative Commons 0
+  * 882283__qvantor__cartoon-siren-whistle.wav.wav
+    * url: https://freesound.org/s/882283/
+    * license: Creative Commons 0
+  * 882282__qvantor__slide-whistle-up-and-down.wav.wav
+    * url: https://freesound.org/s/882282/
+    * license: Creative Commons 0
+  * 882281__qvantor__slide-whistle-down.wav.wav
+    * url: https://freesound.org/s/882281/
+    * license: Creative Commons 0
+  * 882280__qvantor__slide-whistle-up.wav.wav
+    * url: https://freesound.org/s/882280/
+    * license: Creative Commons 0
+  * 882279__qvantor__rubber-band-twang.wav.wav
+    * url: https://freesound.org/s/882279/
+    * license: Creative Commons 0
+  * 882278__qvantor__cartoon-wobble-jelly.wav.wav
+    * url: https://freesound.org/s/882278/
+    * license: Creative Commons 0
+  * 882277__qvantor__cartoon-bounce-boing-boing.wav.wav
+    * url: https://freesound.org/s/882277/
+    * license: Creative Commons 0
+  * 882276__qvantor__cartoon-jump.wav.wav
+    * url: https://freesound.org/s/882276/
+    * license: Creative Commons 0
+  * 882275__qvantor__cartoon-boink.wav.wav
+    * url: https://freesound.org/s/882275/
+    * license: Creative Commons 0
+  * 882274__qvantor__comedic-spring-boing-doorstop.wav.wav
+    * url: https://freesound.org/s/882274/
+    * license: Creative Commons 0
+  * 882273__qvantor__jaw-harp-boing.wav.wav
+    * url: https://freesound.org/s/882273/
+    * license: Creative Commons 0
+  * 882272__qvantor__cartoon-boing.wav.wav
+    * url: https://freesound.org/s/882272/
+    * license: Creative Commons 0
+  * 882271__qvantor__bubbling-cauldron-boiling.wav.wav
+    * url: https://freesound.org/s/882271/
+    * license: Creative Commons 0
+  * 882270__qvantor__underwater-bubbles-rising.wav.wav
+    * url: https://freesound.org/s/882270/
+    * license: Creative Commons 0
+  * 882269__qvantor__cartoon-bubble-pop.wav.wav
+    * url: https://freesound.org/s/882269/
+    * license: Creative Commons 0
+  * 882268__qvantor__cartoon-wink-ting.wav.wav
+    * url: https://freesound.org/s/882268/
+    * license: Creative Commons 0
+  * 882267__qvantor__cartoon-eye-blink.wav.wav
+    * url: https://freesound.org/s/882267/
+    * license: Creative Commons 0
+  * 882266__qvantor__cartoon-pops-popping.wav.wav
+    * url: https://freesound.org/s/882266/
+    * license: Creative Commons 0
+  * 882265__qvantor__cartoon-plop.wav.wav
+    * url: https://freesound.org/s/882265/
+    * license: Creative Commons 0
+  * 882264__qvantor__cork-pop.wav.wav
+    * url: https://freesound.org/s/882264/
+    * license: Creative Commons 0
+  * 882263__qvantor__mouth-pop.wav.wav
+    * url: https://freesound.org/s/882263/
+    * license: Creative Commons 0
+  * 882262__qvantor__cartoon-pop.wav.wav
+    * url: https://freesound.org/s/882262/
+    * license: Creative Commons 0
