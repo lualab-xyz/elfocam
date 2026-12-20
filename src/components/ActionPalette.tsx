@@ -32,10 +32,12 @@ interface ActionPaletteProps {
   onSelect: (tool: SandboxTool) => void
   disabled?: boolean
   musicPlaying?: boolean
+  musicPopupOpen?: boolean
   onToggleMusic?: () => void
   frameEnabled?: boolean
   gravityEnabled?: boolean
   filterActive?: boolean
+  filterPopupOpen?: boolean
   onToggleFrame?: () => void
   onToggleGravity?: () => void
   onToggleFilter?: () => void
@@ -48,10 +50,12 @@ export function ActionPalette({
   onSelect,
   disabled = false,
   musicPlaying = false,
+  musicPopupOpen = false,
   onToggleMusic,
   frameEnabled = true,
   gravityEnabled = false,
   filterActive = false,
+  filterPopupOpen = false,
   onToggleFrame,
   onToggleGravity,
   onToggleFilter,
@@ -121,12 +125,16 @@ export function ActionPalette({
     active: boolean,
     onClick: (() => void) | undefined,
     className: string,
+    expanded?: boolean,
+    haspopup?: 'dialog',
   ) => (
     <button
       key={key}
       type="button"
       className={`palette-button ${active ? 'is-selected' : ''} ${className}`}
       aria-pressed={active}
+      aria-expanded={expanded}
+      aria-haspopup={haspopup}
       aria-label={label}
       title={label}
       disabled={!onClick}
@@ -165,7 +173,7 @@ export function ActionPalette({
     return <Sparkles size={20} />
   })()
 
-  const musicLabel = musicPlaying ? copy.musicPauseLabel : copy.musicPlayLabel
+  const musicLabel = copy.sandboxMusic
 
   const renderElfGrid = (gender: 'boy' | 'girl') => (
     <div className="palette-grid palette-grid--elves">
@@ -221,8 +229,10 @@ export function ActionPalette({
           {onToggleMusic && (
             <button
               type="button"
-              className={`palette-button palette-button--music ${musicPlaying ? 'is-selected' : ''}`}
+              className={`palette-button palette-button--music ${musicPlaying ? 'is-selected' : ''} ${musicPopupOpen ? 'is-open' : ''}`}
               aria-pressed={musicPlaying}
+              aria-expanded={musicPopupOpen}
+              aria-haspopup="dialog"
               aria-label={musicLabel}
               title={musicLabel}
               onClick={onToggleMusic}
@@ -311,6 +321,8 @@ export function ActionPalette({
                 filterActive,
                 onToggleFilter,
                 'palette-button--utility palette-button--filter',
+                filterPopupOpen,
+                'dialog',
               )}
               {renderButton(
                 { kind: 'eraser' },

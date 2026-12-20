@@ -24,7 +24,7 @@ import { getCopy, HUD_MONTHS, persistLanguage, readStoredLanguage } from './i18n
 import { findMusicTrack, randomMusicTrack } from './lib/audioAssets'
 import { assetUrl } from './lib/assets'
 import { REPOSITORY_URL } from './types'
-import type { Language, MusicSelection } from './types'
+import type { Language, MusicRate, MusicSelection } from './types'
 
 type AppView = 'landing' | 'hub' | 'create' | 'snap' | 'help'
 
@@ -61,11 +61,12 @@ function App() {
   const [musicTrack, setMusicTrack] = useState<MusicSelection>(() => randomMusicTrack().id)
   const [musicStep, setMusicStep] = useState<1 | 2 | 3>(1)
   const [musicPlaying, setMusicPlaying] = useState(false)
+  const [snapMusicRate, setSnapMusicRate] = useState<MusicRate>(1.5)
   const mainRef = useRef<HTMLElement>(null)
   const musicPlayerRef = useRef<MusicPlayerHandle>(null)
   const selectedMusic = findMusicTrack(musicTrack)
   const copy = getCopy(language)
-  const musicRate: 1 | 1.5 = view === 'snap' || (view === 'create' && musicStep === 2) ? 1.5 : 1
+  const musicRate: MusicRate = view === 'snap' ? snapMusicRate : (view === 'create' && musicStep === 2 ? 1.5 : 1)
   const musicSilent = view === 'create' && musicStep === 3
   const musicConcealed = view === 'snap'
   const isGameView = view === 'create' || view === 'snap'
@@ -267,8 +268,18 @@ function App() {
           <section className="snap-page" aria-label={copy.snapPageTitle}>
             <SandboxStudio
               language={language}
+              musicTrack={musicTrack}
+              onMusicTrackChange={(track) => {
+                if (musicPlayerRef.current) musicPlayerRef.current.selectTrack(track)
+                else setMusicTrack(track)
+              }}
+              musicRate={musicRate}
+              onMusicRateChange={setSnapMusicRate}
               musicPlaying={musicPlaying}
-              onToggleMusic={() => musicPlayerRef.current?.toggle()}
+              onMusicPlayingChange={(playing) => {
+                setMusicPlaying(playing)
+                musicPlayerRef.current?.setPlaying(playing)
+              }}
               musicPlayerRef={musicPlayerRef}
             />
           </section>

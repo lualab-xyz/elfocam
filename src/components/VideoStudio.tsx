@@ -22,7 +22,7 @@ interface VideoStudioProps {
 }
 
 export function VideoStudio(props: VideoStudioProps) {
-  const { language, musicControls, mode, onModeChange, musicPlaying, onToggleMusic, musicPlayerRef, ...createProps } = props
+  const { language, musicControls, mode, onModeChange, musicPlaying, onToggleMusic, musicPlayerRef, musicTrack, onTrackChange, ...createProps } = props
   const copy = getCopy(language)
 
   return (
@@ -70,7 +70,7 @@ export function VideoStudio(props: VideoStudioProps) {
           aria-labelledby="mode-tab-create"
           hidden={mode !== 'create'}
         >
-          <CreateStudio {...createProps} language={language} />
+          <CreateStudio {...createProps} language={language} musicTrack={musicTrack} onTrackChange={onTrackChange} />
         </div>
         <div
           className="mode-panel"
@@ -79,7 +79,7 @@ export function VideoStudio(props: VideoStudioProps) {
           aria-labelledby="mode-tab-play"
           hidden={mode !== 'play'}
         >
-          <SandboxStudio language={language} musicPlaying={musicPlaying} onToggleMusic={onToggleMusic} musicPlayerRef={musicPlayerRef} />
+          <SandboxStudio language={language} musicTrack={musicTrack} onMusicTrackChange={onTrackChange} musicRate={1} onMusicRateChange={() => undefined} musicPlaying={musicPlaying} onMusicPlayingChange={onToggleMusic} musicPlayerRef={musicPlayerRef} />
         </div>
       </div>
     </section>

@@ -21,6 +21,13 @@ test('test_FEAT0006_REQ15_spanish_and_english_dictionaries_have_parity_and_trans
       expect(esResult.trim().length).toBeGreaterThan(0)
       expect(enResult.trim().length).toBeGreaterThan(0)
       expect(esResult).not.toBe(enResult)
+    } else if (key === 'sandboxWebcamActive') {
+      const esResult = String(es[key](1, 2))
+      const enResult = String(en[key as keyof typeof en](1, 2))
+      expect(esResult).toContain('1')
+      expect(esResult).toContain('2')
+      expect(enResult).toContain('1')
+      expect(enResult).toContain('2')
     } else {
       const esResult = String((es[key] as (value: number) => string)(3))
       const enResult = String((en[key as keyof typeof en] as (value: number) => string)(3))

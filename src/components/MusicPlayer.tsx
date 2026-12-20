@@ -3,17 +3,19 @@ import { createPortal } from 'react-dom'
 import { Music2, Pause, Play } from 'lucide-react'
 import { getCopy } from '../i18n'
 import { MUSIC_TRACKS, findMusicTrack, musicUrl } from '../lib/audioAssets'
-import type { Language, MusicSelection } from '../types'
+import type { Language, MusicRate, MusicSelection } from '../types'
 
 export interface MusicPlayerHandle {
   pause: () => void
   toggle: () => void
+  setPlaying: (playing: boolean) => void
+  selectTrack: (track: MusicSelection) => void
   getAudioElement: () => HTMLAudioElement | null
 }
 
 interface MusicPlayerProps {
   track: MusicSelection
-  rate: 1 | 1.5
+  rate: MusicRate
   silent?: boolean
   floating?: boolean
   concealed?: boolean
@@ -35,7 +37,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
   const initialAutoplayRef = useRef(true)
   const silentRef = useRef(silent)
   const wasPlayingBeforeSilentRef = useRef(false)
-  const [playing, setPlaying] = useState(false)
+  const [playing, setIsPlaying] = useState(false)
   const [error, setError] = useState<MusicError>(null)
   const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null)
   const selectedTrack = findMusicTrack(track)
@@ -59,7 +61,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
       autoplayPendingRef.current = false
     } catch (playbackError) {
       autoplayPendingRef.current = true
-      setPlaying(false)
+      setIsPlaying(false)
       setError(playbackError instanceof DOMException && playbackError.name === 'NotAllowedError'
         ? 'autoplay'
         : 'start')
@@ -132,16 +134,16 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
     return () => observer.disconnect()
   }, [floating])
 
-  const changeTrack = (next: MusicSelection) => {
+  const changeTrack = useCallback((next: MusicSelection) => {
     const audio = audioRef.current
     resumeAfterChangeRef.current = !silent && next !== 'none' && Boolean(audio && (!audio.paused || autoplayPendingRef.current))
     autoplayPendingRef.current = false
     audio?.pause()
     setError(null)
     onTrackChange(next)
-  }
+  }, [onTrackChange, silent])
 
-  const togglePlayback = async () => {
+  const togglePlayback = useCallback(async () => {
     const audio = audioRef.current
     if (!audio || track === 'none' || silent) return
     if (!audio.paused) {
@@ -150,13 +152,27 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
     }
     autoplayPendingRef.current = false
     await attemptPlayback()
-  }
+  }, [attemptPlayback, pause, silent, track])
+
+  const setPlayback = useCallback(async (next: boolean) => {
+    const audio = audioRef.current
+    if (!audio || track === 'none' || silent) return
+    if (!next) {
+      pause()
+      return
+    }
+    if (!audio.paused) return
+    autoplayPendingRef.current = false
+    await attemptPlayback()
+  }, [attemptPlayback, pause, silent, track])
 
   useImperativeHandle(ref, () => ({
     pause,
     toggle: () => { void togglePlayback() },
+    setPlaying: (next) => { void setPlayback(next) },
+    selectTrack: (next) => changeTrack(next),
     getAudioElement: () => audioRef.current,
-  }), [pause, togglePlayback])
+  }), [pause, togglePlayback, changeTrack, setPlayback])
 
   useEffect(() => {
     onPlayingChange?.(playing)
@@ -204,12 +220,12 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
         aria-hidden="true"
         onPlay={(event) => {
           autoplayPendingRef.current = false
-          setPlaying(!event.currentTarget.paused)
+          setIsPlaying(!event.currentTarget.paused)
           setError(null)
         }}
-        onPause={(event) => setPlaying(!event.currentTarget.paused)}
+        onPause={(event) => setIsPlaying(!event.currentTarget.paused)}
         onError={() => {
-          setPlaying(false)
+          setIsPlaying(false)
           if (track !== 'none') setError('load')
         }}
       />

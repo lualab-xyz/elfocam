@@ -50,6 +50,7 @@ export type ActionRequest =
 
 export type MusicTrackId = 'deck-the-halls-b' | 'jingle-bells-3' | 'up-on-a-housetop'
 export type MusicSelection = MusicTrackId | 'none'
+export type MusicRate = 1 | 1.5 | 2
 
 export interface VideoSettings {
   roomName: string

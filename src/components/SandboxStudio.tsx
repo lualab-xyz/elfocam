@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import {
   Camera,
   CircleHelp,
@@ -9,6 +10,7 @@ import {
   LoaderCircle,
   Maximize2,
   MousePointer2,
+  Music2,
   PaintBucket,
   Pause,
   Play,
@@ -18,10 +20,12 @@ import {
   RotateCcw,
   Type,
   Video,
+  Webcam,
   X,
 } from 'lucide-react'
 import { getCopy } from '../i18n'
 import { assetUrl } from '../lib/assets'
+import { MUSIC_TRACKS } from '../lib/audioAssets'
 import { createPhotoAsset, loadRandomSamplePhoto } from '../lib/photos'
 import { propAssetPath } from '../lib/props'
 import { CLOSEUP_LAUGH_INDEX, loadImage } from '../lib/sceneAssets'
@@ -35,6 +39,8 @@ import type {
   ElfActionKind,
   ElfGender,
   Language,
+  MusicRate,
+  MusicSelection,
   PhotoAsset,
   SandboxFilter,
   SandboxOrientation,
@@ -46,8 +52,12 @@ import type { MusicPlayerHandle } from './MusicPlayer'
 
 interface SandboxStudioProps {
   language: Language
+  musicTrack: MusicSelection
+  onMusicTrackChange: (track: MusicSelection) => void
+  musicRate: MusicRate
+  onMusicRateChange: (rate: MusicRate) => void
   musicPlaying?: boolean
-  onToggleMusic?: () => void
+  onMusicPlayingChange?: (playing: boolean) => void
   musicPlayerRef?: { current: MusicPlayerHandle | null }
 }
 
@@ -95,7 +105,16 @@ function toolSprite(tool: SandboxTool | null) {
   return null
 }
 
-export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, musicPlayerRef }: SandboxStudioProps) {
+export function SandboxStudio({
+  language,
+  musicTrack,
+  onMusicTrackChange,
+  musicRate,
+  onMusicRateChange,
+  musicPlaying = false,
+  onMusicPlayingChange,
+  musicPlayerRef,
+}: SandboxStudioProps) {
   const copy = getCopy(language)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const studioRef = useRef<HTMLDivElement>(null)
@@ -109,8 +128,18 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
   const repeatIntervalRef = useRef<number | null>(null)
   const pressRef = useRef<{ pointerId: number; point: ActionPoint; repeated: boolean } | null>(null)
   const backgroundRef = useRef<PhotoAsset | null>(null)
+  const backgroundImageRef = useRef<HTMLImageElement | null>(null)
   const backgroundNameRef = useRef<string | undefined>(undefined)
   const customBackgroundRef = useRef(false)
+  const webcamVideoRef = useRef<HTMLVideoElement>(null)
+  const webcamStreamRef = useRef<MediaStream | null>(null)
+  const webcamActiveRef = useRef(false)
+  const webcamStartingRef = useRef(false)
+  const webcamAttemptRef = useRef(0)
+  const webcamDevicesRef = useRef<MediaDeviceInfo[]>([])
+  const webcamIndexRef = useRef(-1)
+  const webcamCountRef = useRef(0)
+  const microphoneStreamRef = useRef<MediaStream | null>(null)
   const languageRef = useRef(language)
   const videoRecorderRef = useRef<MediaRecorder | null>(null)
   const videoStreamRef = useRef<MediaStream | null>(null)
@@ -143,11 +172,19 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
   const [frameEnabled, setFrameEnabled] = useState(true)
   const [gravityEnabled, setGravityEnabled] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
+  const [musicOpen, setMusicOpen] = useState(false)
   const [filter, setFilter] = useState<SandboxFilter>({ mode: 'normal', saturation: 1.4, hue: 0 })
+  const [webcamActive, setWebcamActive] = useState(false)
+  const [webcamStarting, setWebcamStarting] = useState(false)
+  const [webcamIndex, setWebcamIndex] = useState(-1)
+  const [webcamCount, setWebcamCount] = useState(0)
+  const [webcamError, setWebcamError] = useState('')
   const [videoOpen, setVideoOpen] = useState(false)
   const [videoRemaining, setVideoRemaining] = useState(0)
   const [videoRecording, setVideoRecording] = useState(false)
   const [videoError, setVideoError] = useState('')
+  const [captureMic, setCaptureMic] = useState(false)
+  const [videoMicWarning, setVideoMicWarning] = useState('')
 
   useEffect(() => {
     toolRef.current = tool
@@ -195,6 +232,11 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
+      if (event.code === 'Escape' && (musicOpen || filterOpen)) {
+        setMusicOpen(false)
+        setFilterOpen(false)
+        return
+      }
       if (target?.matches('input, textarea, select, [contenteditable="true"]')) return
       if (event.code === 'Space' && toolRef.current?.kind === 'dice') {
         event.preventDefault()
@@ -206,6 +248,7 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
         setResetPromptOpen(false)
         setTextEditor(null)
         setFilterOpen(false)
+        setMusicOpen(false)
         if (!videoRecording) {
           setVideoOpen(false)
           setVideoError('')
@@ -214,7 +257,7 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [fallbackFullscreen, videoRecording])
+  }, [fallbackFullscreen, videoRecording, musicOpen, filterOpen])
 
   useEffect(() => () => {
     clearRepeat()
@@ -227,6 +270,17 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
       try { recorder.stop() } catch { /* The recorder may already be stopping. */ }
     }
     videoStreamRef.current?.getTracks().forEach((track) => track.stop())
+    microphoneStreamRef.current?.getTracks().forEach((track) => track.stop())
+    microphoneStreamRef.current = null
+    webcamAttemptRef.current += 1
+    webcamCountRef.current = 0
+    webcamStreamRef.current?.getTracks().forEach((track) => track.stop())
+    webcamStreamRef.current = null
+    const video = webcamVideoRef.current
+    if (video) {
+      video.pause()
+      video.srcObject = null
+    }
     stopSandboxAudioCapture()
   }, [])
 
@@ -258,12 +312,246 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
       return
     }
     engine.setBackground(image)
+    backgroundImageRef.current = image
     if (isNew && backgroundRef.current) URL.revokeObjectURL(backgroundRef.current.url)
     backgroundRef.current = photo
     backgroundNameRef.current = photo.name
     customBackgroundRef.current = custom
     setBackgroundLabel(photo.name)
   }
+
+  const enumerateCameras = async () => {
+    try {
+      if (!navigator.mediaDevices?.enumerateDevices) return []
+      const devices = await navigator.mediaDevices.enumerateDevices()
+      return devices.filter((device) => device.kind === 'videoinput')
+    } catch {
+      return []
+    }
+  }
+
+  const waitForVideoReady = (video: HTMLVideoElement) => new Promise<void>((resolve, reject) => {
+    let settled = false
+    const clean = () => {
+      window.clearTimeout(timeout)
+      video.removeEventListener('loadeddata', onReady)
+      video.removeEventListener('playing', onReady)
+      video.removeEventListener('loadedmetadata', onReady)
+      video.removeEventListener('resize', onReady)
+    }
+    const finish = (ok: boolean) => {
+      if (settled) return
+      settled = true
+      clean()
+      if (ok) resolve()
+      else reject(new Error('Video stream not ready'))
+    }
+    const onReady = () => {
+      if (video.videoWidth > 0 && video.videoHeight > 0) finish(true)
+    }
+    const timeout = window.setTimeout(() => finish(false), 5000)
+    video.addEventListener('loadeddata', onReady)
+    video.addEventListener('playing', onReady)
+    video.addEventListener('loadedmetadata', onReady)
+    video.addEventListener('resize', onReady)
+    onReady()
+  })
+
+  const restorePhotoBackground = () => {
+    const image = backgroundImageRef.current
+    if (image && engineRef.current) engineRef.current.setBackground(image)
+    setBackgroundLabel(backgroundNameRef.current ?? '')
+  }
+
+  const stopWebcam = (restore = true) => {
+    webcamAttemptRef.current += 1
+    webcamStartingRef.current = false
+    webcamActiveRef.current = false
+    webcamIndexRef.current = -1
+    webcamCountRef.current = 0
+    webcamStreamRef.current?.getTracks().forEach((track) => track.stop())
+    webcamStreamRef.current = null
+    const video = webcamVideoRef.current
+    if (video) {
+      video.pause()
+      video.srcObject = null
+    }
+    setWebcamStarting(false)
+    setWebcamActive(false)
+    setWebcamIndex(-1)
+    if (restore) restorePhotoBackground()
+  }
+
+  const startWebcam = async (targetIndex?: number) => {
+    if (webcamStartingRef.current) return
+    const mediaDevices = navigator.mediaDevices
+    if (!mediaDevices?.getUserMedia) {
+      webcamAttemptRef.current += 1
+      webcamActiveRef.current = false
+      webcamStartingRef.current = false
+      setWebcamStarting(false)
+      setWebcamActive(false)
+      setWebcamError(copy.sandboxWebcamError)
+      return
+    }
+    const attempt = webcamAttemptRef.current + 1
+    webcamAttemptRef.current = attempt
+    webcamStartingRef.current = true
+    setWebcamStarting(true)
+    setWebcamError('')
+    let target = targetIndex
+    if (target === undefined) {
+      const devices = await enumerateCameras()
+      if (attempt !== webcamAttemptRef.current) return
+      if (devices.some((device) => device.deviceId)) {
+        webcamDevicesRef.current = devices
+        target = 0
+      }
+    }
+    const chosen = target !== undefined ? webcamDevicesRef.current[target] : undefined
+    let stream: MediaStream
+    try {
+      stream = await mediaDevices.getUserMedia({
+        video: chosen?.deviceId ? { deviceId: { exact: chosen.deviceId } } : true,
+        audio: false,
+      })
+    } catch {
+      if (attempt !== webcamAttemptRef.current) return
+      webcamStreamRef.current?.getTracks().forEach((track) => track.stop())
+      webcamStreamRef.current = null
+      webcamActiveRef.current = false
+      webcamStartingRef.current = false
+      webcamIndexRef.current = -1
+      webcamCountRef.current = 0
+      const video = webcamVideoRef.current
+      if (video) {
+        video.pause()
+        video.srcObject = null
+      }
+      setWebcamActive(false)
+      setWebcamStarting(false)
+      setWebcamIndex(-1)
+      restorePhotoBackground()
+      setWebcamError(copy.sandboxWebcamError)
+      return
+    }
+    if (attempt !== webcamAttemptRef.current) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
+    let devices = await enumerateCameras()
+    if (attempt !== webcamAttemptRef.current) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
+    if (target === undefined) {
+      const activeId = stream.getVideoTracks()[0]?.getSettings?.().deviceId
+      const first = devices.find((device) => device.deviceId)
+      if (devices.length > 1 && first && activeId && first.deviceId !== activeId) {
+        try {
+          const firstStream = await mediaDevices.getUserMedia({ video: { deviceId: { exact: first.deviceId } }, audio: false })
+          if (attempt !== webcamAttemptRef.current) {
+            firstStream.getTracks().forEach((track) => track.stop())
+            stream.getTracks().forEach((track) => track.stop())
+            return
+          }
+          stream.getTracks().forEach((track) => track.stop())
+          stream = firstStream
+        } catch {
+          // Keep the camera granted by the initial request.
+        }
+      }
+    }
+    if (!devices.length) devices = webcamDevicesRef.current
+    if (devices.length) webcamDevicesRef.current = devices
+    const usableCount = devices.filter((device) => device.deviceId).length || devices.length || 1
+    const activeId = stream.getVideoTracks()[0]?.getSettings?.().deviceId
+    const foundIndex = devices.findIndex((device) => device.deviceId && device.deviceId === activeId)
+    const resolvedIndex = target !== undefined ? target : foundIndex >= 0 ? foundIndex : 0
+    const total = Math.max(usableCount, 1)
+    const video = webcamVideoRef.current
+    if (!video) {
+      stream.getTracks().forEach((track) => track.stop())
+      webcamStartingRef.current = false
+      setWebcamStarting(false)
+      setWebcamError(copy.sandboxWebcamError)
+      return
+    }
+    const previousStream = webcamStreamRef.current
+    video.muted = true
+    video.playsInline = true
+    video.srcObject = stream
+    try {
+      await video.play().catch(() => undefined)
+      await waitForVideoReady(video)
+    } catch {
+      if (attempt !== webcamAttemptRef.current) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
+      stream.getTracks().forEach((track) => track.stop())
+      previousStream?.getTracks().forEach((track) => track.stop())
+      webcamStreamRef.current = null
+      webcamActiveRef.current = false
+      webcamStartingRef.current = false
+      webcamIndexRef.current = -1
+      webcamCountRef.current = 0
+      video.pause()
+      video.srcObject = null
+      setWebcamActive(false)
+      setWebcamStarting(false)
+      setWebcamIndex(-1)
+      restorePhotoBackground()
+      setWebcamError(copy.sandboxWebcamError)
+      return
+    }
+    if (attempt !== webcamAttemptRef.current) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
+    previousStream?.getTracks().forEach((track) => track.stop())
+    webcamStreamRef.current = stream
+    webcamActiveRef.current = true
+    webcamStartingRef.current = false
+    webcamIndexRef.current = resolvedIndex
+    webcamCountRef.current = total
+    setWebcamActive(true)
+    setWebcamStarting(false)
+    setWebcamIndex(resolvedIndex)
+    setWebcamCount(total)
+    setBackgroundLabel('webcam')
+    engineRef.current?.setBackground(video)
+  }
+
+  const handleWebcamClick = () => {
+    if (webcamStartingRef.current) return
+    if (!webcamActiveRef.current) {
+      setWebcamError('')
+      void startWebcam()
+      return
+    }
+    const total = Math.max(webcamCountRef.current, 1)
+    const next = webcamIndexRef.current + 1
+    if (next >= total) {
+      setWebcamError('')
+      stopWebcam()
+      return
+    }
+    void startWebcam(next)
+  }
+
+  useEffect(() => {
+    if (!filterOpen && !musicOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null
+      if (!target) return
+      if (target.closest('.sandbox-popup') || target.closest('.palette-button--music') || target.closest('.palette-button--filter')) return
+      setFilterOpen(false)
+      setMusicOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [filterOpen, musicOpen])
 
   useEffect(() => {
     let active = true
@@ -289,6 +577,7 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
       engine = instance
       engineRef.current = instance
       backgroundRef.current = sample
+      backgroundImageRef.current = image
       backgroundNameRef.current = sample.name
       customBackgroundRef.current = false
       setBackgroundLabel(sample.name)
@@ -541,6 +830,8 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
     videoStreamRef.current = null
     videoRecorderRef.current = null
     videoChunksRef.current = []
+    microphoneStreamRef.current?.getTracks().forEach((track) => track.stop())
+    microphoneStreamRef.current = null
     stopSandboxAudioCapture()
     setVideoRemaining(0)
   }
@@ -570,16 +861,46 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
     }
     videoStartingRef.current = true
     setVideoError('')
+    setVideoMicWarning('')
+    let microphoneStream: MediaStream | null = null
+    if (captureMic) {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone unavailable')
+        microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+        microphoneStreamRef.current = microphoneStream
+      } catch {
+        if (videoStartingRef.current) setVideoMicWarning(copy.sandboxVideoMicWarning)
+        microphoneStream = null
+      }
+    }
+    if (!videoStartingRef.current) {
+      microphoneStream?.getTracks().forEach((track) => track.stop())
+      if (microphoneStreamRef.current === microphoneStream) microphoneStreamRef.current = null
+      return
+    }
     const musicAudio = musicPlayerRef?.current?.getAudioElement() ?? null
     const stream = canvas.captureStream(30)
     try {
-      const audioStream = await startSandboxAudioCapture(musicAudio, getActiveEffectAudios())
-      audioStream?.getAudioTracks().forEach((track) => stream.addTrack(track))
+      const audioStream = await startSandboxAudioCapture(musicAudio, getActiveEffectAudios(), microphoneStream ?? undefined)
+      const audioTracks = audioStream?.getAudioTracks() ?? []
+      if (microphoneStream && !audioTracks.length) {
+        microphoneStream.getTracks().forEach((track) => track.stop())
+        if (microphoneStreamRef.current === microphoneStream) microphoneStreamRef.current = null
+        setVideoMicWarning(copy.sandboxVideoMicWarning)
+      }
+      audioTracks.forEach((track) => stream.addTrack(track))
     } catch {
+      if (microphoneStream) {
+        microphoneStream.getTracks().forEach((track) => track.stop())
+        if (microphoneStreamRef.current === microphoneStream) microphoneStreamRef.current = null
+        setVideoMicWarning(copy.sandboxVideoMicWarning)
+      }
       // Keep recording even if audio routing fails.
     }
-    if (!Boolean(videoStartingRef.current)) {
+    if (!videoStartingRef.current) {
       stream.getTracks().forEach((track) => track.stop())
+      microphoneStreamRef.current?.getTracks().forEach((track) => track.stop())
+      microphoneStreamRef.current = null
       stopSandboxAudioCapture()
       return
     }
@@ -591,6 +912,8 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
     } catch {
       videoStartingRef.current = false
       stream.getTracks().forEach((track) => track.stop())
+      microphoneStreamRef.current?.getTracks().forEach((track) => track.stop())
+      microphoneStreamRef.current = null
       stopSandboxAudioCapture()
       setVideoError(copy.sandboxVideoError)
       return
@@ -669,9 +992,12 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
       return
     }
     videoStartingRef.current = false
+    microphoneStreamRef.current?.getTracks().forEach((track) => track.stop())
+    microphoneStreamRef.current = null
     setVideoOpen(false)
     setVideoRemaining(0)
     setVideoError('')
+    setVideoMicWarning('')
   }
 
   const resetSceneActors = () => {
@@ -738,6 +1064,7 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
   }
 
   const loadRandomBackground = async () => {
+    stopWebcam()
     setLoadingBackground(true)
     setError('')
     try {
@@ -756,6 +1083,7 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
 
   const loadUserBackground = async (file?: File) => {
     if (!file) return
+    stopWebcam()
     setLoadingBackground(true)
     setError('')
     try {
@@ -789,7 +1117,29 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
       closeFilter()
       return
     }
+    setMusicOpen(false)
     setFilterOpen(true)
+  }
+
+  const closeMusic = () => {
+    setMusicOpen(false)
+  }
+
+  const toggleMusic = () => {
+    if (musicOpen) {
+      closeMusic()
+      return
+    }
+    setFilterOpen(false)
+    setMusicOpen(true)
+  }
+
+  const openVideoDialog = () => {
+    setCaptureMic(false)
+    setVideoMicWarning('')
+    setVideoError('')
+    setVideoRemaining(0)
+    setVideoOpen(true)
   }
 
   const saveText = () => {
@@ -823,9 +1173,17 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
   const previewTool = tool?.kind === 'dice' ? diceTool : tool
   const previewSprite = toolSprite(previewTool)
   const outputDimensions = orientation === 'horizontal' ? { width: 1280, height: 720 } : { width: 720, height: 1280 }
+  const webcamButtonLabel = webcamActive
+    ? copy.sandboxWebcamActive(webcamIndex + 1, Math.max(webcamCount, 1))
+    : copy.sandboxWebcamStart
+  const filterPopupStyle = {
+    '--hue-position': `${Math.round((filter.hue / 360) * 100)}%`,
+    '--hue-color': `hsl(${filter.hue} 100% 50%)`,
+  } as CSSProperties
 
   return (
     <div ref={studioRef} className={`sandbox-studio ${isFullscreen ? 'is-fullscreen' : ''} ${fallbackFullscreen ? 'is-fullscreen-fallback' : ''}`}>
+      <video ref={webcamVideoRef} className="sandbox-webcam-source" muted playsInline autoPlay aria-hidden="true" />
       <div className="sandbox-topbar">
         <div className="sandbox-topbar__title">
           <h3>{copy.sandboxTitle}</h3>
@@ -845,6 +1203,19 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
               {loadingBackground ? <LoaderCircle className="spin" size={16} /> : <ImagePlus size={16} />}
               <span>{copy.sandboxUsePhoto}</span>
             </button>
+            <button
+              className={`button button--secondary button--small sandbox-webcam-button ${webcamActive ? 'is-active' : ''}`}
+              type="button"
+              onClick={handleWebcamClick}
+              disabled={loadingBackground || !ready || webcamStarting}
+              aria-pressed={webcamActive}
+              aria-busy={webcamStarting || undefined}
+              aria-label={webcamButtonLabel}
+              title={webcamButtonLabel}
+            >
+              {webcamStarting ? <LoaderCircle className="spin" size={16} /> : <Webcam size={16} />}
+              <span>{copy.sandboxWebcam}</span>
+            </button>
             <button className="button button--secondary button--small" type="button" onClick={resetSandbox} disabled={!ready} title={copy.sandboxReset}>
               <RotateCcw size={16} /><span>{copy.sandboxReset}</span>
             </button>
@@ -859,7 +1230,7 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
             <button className="button button--primary button--small button--icon" type="button" onClick={downloadCapture} disabled={!ready} aria-label={copy.sandboxCameraPng} title={copy.sandboxCameraPng}>
               <Camera size={18} />
             </button>
-            <button className="button button--primary button--small button--icon" type="button" onClick={() => { setVideoError(''); setVideoRemaining(0); setVideoOpen(true) }} disabled={!ready || capturing || videoRecording} aria-label={copy.sandboxCameraVideo} title={capturing ? copy.sandboxVideoOnlyPlaying : copy.sandboxCameraVideo}>
+            <button className="button button--primary button--small button--icon" type="button" onClick={openVideoDialog} disabled={!ready || capturing || videoRecording} aria-label={copy.sandboxCameraVideo} title={capturing ? copy.sandboxVideoOnlyPlaying : copy.sandboxCameraVideo}>
               <Video size={18} />
             </button>
             <button className="button button--primary button--small sandbox-fullscreen-button" type="button" onClick={() => void toggleFullscreen()} aria-label={isFullscreen ? copy.sandboxExitFullscreen : copy.sandboxFullscreen} title={isFullscreen ? copy.sandboxExitFullscreen : copy.sandboxFullscreen}>
@@ -912,6 +1283,7 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
             )}
           </div>
           {error && <p className="studio-error" role="alert">{error}</p>}
+          {webcamError && <p className="studio-error sandbox-webcam-error" role="alert">{webcamError}</p>}
         </div>
 
         <div className="sandbox-side">
@@ -922,10 +1294,12 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
             onSelect={handleToolSelect}
             disabled={!ready}
             musicPlaying={musicPlaying}
-            onToggleMusic={onToggleMusic}
+            musicPopupOpen={musicOpen}
+            onToggleMusic={toggleMusic}
             frameEnabled={frameEnabled}
             gravityEnabled={gravityEnabled}
             filterActive={filter.mode === 'color'}
+            filterPopupOpen={filterOpen}
             onToggleFrame={toggleFrame}
             onToggleGravity={toggleGravity}
             onToggleFilter={toggleFilter}
@@ -968,62 +1342,110 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
       )}
 
       {filterOpen && (
-        <div className="sandbox-modal-backdrop" role="presentation" onClick={closeFilter}>
-          <div className="text-editor filter-editor" role="dialog" aria-modal="true" aria-labelledby="filter-editor-title" onClick={(event) => event.stopPropagation()}>
-            <div className="text-editor__head">
-              <h4 id="filter-editor-title"><PaintBucket size={18} /> {copy.sandboxFilterLegend}</h4>
-              <button type="button" className="icon-button" aria-label={copy.infoClose} onClick={closeFilter}><X size={18} /></button>
-            </div>
-            <div className="sandbox-filters" role="group" aria-label={copy.sandboxFilterLegend}>
-              <div className="sandbox-filter-tabs">
-                <button
-                  type="button"
-                  className={filter.mode === 'normal' ? 'is-selected' : ''}
-                  aria-pressed={filter.mode === 'normal'}
-                  onClick={() => setFilter((current) => ({ ...current, mode: 'normal' }))}
-                >
-                  {copy.sandboxFilterNormal}
-                </button>
-                <button
-                  type="button"
-                  className={filter.mode === 'color' ? 'is-selected' : ''}
-                  aria-pressed={filter.mode === 'color'}
-                  onClick={() => setFilter((current) => ({ ...current, mode: 'color' }))}
-                >
-                  {copy.sandboxFilterColor}
-                </button>
+        <div
+          className="sandbox-popup sandbox-filter-popup"
+          role="dialog"
+          aria-label={copy.sandboxFilterLegend}
+        >
+          <div className="sandbox-popup__head">
+            <h4><PaintBucket size={18} /> {copy.sandboxFilterLegend}</h4>
+            <button type="button" className="icon-button" aria-label={copy.infoClose} onClick={closeFilter}><X size={18} /></button>
+          </div>
+          <label className="sandbox-checkbox">
+            <input
+              type="checkbox"
+              checked={filter.mode === 'color'}
+              onChange={(event) => setFilter((current) => ({ ...current, mode: event.target.checked ? 'color' : 'normal' }))}
+            />
+            <span>{copy.sandboxFilterUse}</span>
+          </label>
+          <div className="sandbox-filter-ranges">
+            <label className="sandbox-filter-range sandbox-filter-range--saturation">
+              <span>{copy.sandboxFilterSaturation}</span>
+              <input
+                type="range"
+                className="sandbox-saturation-slider"
+                min="0"
+                max="2"
+                step="0.05"
+                aria-label={copy.sandboxFilterSaturation}
+                value={filter.saturation}
+                disabled={filter.mode !== 'color'}
+                onChange={(event) => setFilter((current) => ({ ...current, saturation: Number(event.target.value) }))}
+              />
+            </label>
+            <label className="sandbox-filter-range sandbox-filter-range--hue">
+              <span>{copy.sandboxFilterHue}</span>
+              <div className="sandbox-hue-control" style={filterPopupStyle}>
+                <input
+                  type="range"
+                  className="sandbox-hue-slider"
+                  min="0"
+                  max="360"
+                  step="5"
+                  aria-label={copy.sandboxFilterHue}
+                  value={filter.hue}
+                  disabled={filter.mode !== 'color'}
+                  onChange={(event) => setFilter((current) => ({ ...current, hue: Number(event.target.value) }))}
+                />
+                <span className="sandbox-hue-indicator" aria-hidden="true" />
               </div>
-              {filter.mode === 'color' && (
-                <div className="sandbox-filter-ranges">
-                  <label>
-                    <span>{copy.sandboxFilterSaturation}</span>
-                    <input
-                      type="range"
-                      min="0"
-                      max="2"
-                      step="0.05"
-                      aria-label={copy.sandboxFilterSaturation}
-                      value={filter.saturation}
-                      onChange={(event) => setFilter((current) => ({ ...current, saturation: Number(event.target.value) }))}
-                    />
-                  </label>
-                  <label>
-                    <span>{copy.sandboxFilterHue}</span>
-                    <input
-                      type="range"
-                      min="0"
-                      max="360"
-                      step="5"
-                      aria-label={copy.sandboxFilterHue}
-                      value={filter.hue}
-                      onChange={(event) => setFilter((current) => ({ ...current, hue: Number(event.target.value) }))}
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
-            <div className="text-editor__actions">
-              <button type="button" className="button button--primary button--small" onClick={closeFilter}>{copy.sandboxFilterDone}</button>
+            </label>
+          </div>
+          <div className="text-editor__actions">
+            <button type="button" className="button button--primary button--small" onClick={closeFilter}>{copy.sandboxFilterDone}</button>
+          </div>
+        </div>
+      )}
+
+      {musicOpen && (
+        <div
+          className="sandbox-popup sandbox-music-popup"
+          role="dialog"
+          aria-label={copy.sandboxMusic}
+        >
+          <div className="sandbox-popup__head">
+            <h4><Music2 size={18} /> {copy.sandboxMusic}</h4>
+            <button type="button" className="icon-button" aria-label={copy.infoClose} onClick={closeMusic}><X size={18} /></button>
+          </div>
+          <label className="sandbox-checkbox">
+            <input
+              type="checkbox"
+              checked={musicPlaying}
+              onChange={(event) => onMusicPlayingChange?.(event.target.checked)}
+            />
+            <span>{copy.sandboxMusicEnable}</span>
+          </label>
+          <label className="sandbox-music-field">
+            <span>{copy.musicSelectLabel}</span>
+            <select
+              aria-label={copy.musicSelectLabel}
+              value={musicTrack === 'none' ? MUSIC_TRACKS[0].id : musicTrack}
+              disabled={!musicPlaying}
+              onChange={(event) => onMusicTrackChange(event.target.value as MusicSelection)}
+            >
+              {MUSIC_TRACKS.map((track) => <option key={track.id} value={track.id}>{track.title}</option>)}
+            </select>
+          </label>
+          <div className="sandbox-music-speed" role="group" aria-label={copy.sandboxMusicSpeed}>
+            <span>{copy.sandboxMusicSpeed}</span>
+            <div className="sandbox-music-speed__controls">
+              {([
+                [1, copy.sandboxMusicSpeedNormal],
+                [1.5, copy.sandboxMusicSpeed15],
+                [2, copy.sandboxMusicSpeed2],
+              ] as Array<[MusicRate, string]>).map(([rate, label]) => (
+                <button
+                  key={rate}
+                  type="button"
+                  className={`button button--secondary button--small ${musicRate === rate ? 'is-selected' : ''}`}
+                  aria-pressed={musicRate === rate}
+                  disabled={!musicPlaying}
+                  onClick={() => onMusicRateChange(rate)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -1037,6 +1459,16 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
               <button type="button" className="icon-button" aria-label={copy.infoClose} disabled={videoRecording} onClick={cancelVideo}><X size={18} /></button>
             </div>
             {!videoRecording && <p>{copy.sandboxVideoDesc}</p>}
+            {!videoRecording && (
+              <label className="sandbox-checkbox sandbox-video-mic">
+                <input
+                  type="checkbox"
+                  checked={captureMic}
+                  onChange={(event) => setCaptureMic(event.target.checked)}
+                />
+                <span>{copy.sandboxVideoMic}</span>
+              </label>
+            )}
             {!videoRecording && (
               <div className="sandbox-video-options" role="group" aria-label={copy.sandboxVideoTitle}>
                 {[3, 5, 10].map((seconds) => (
@@ -1052,6 +1484,7 @@ export function SandboxStudio({ language, musicPlaying = false, onToggleMusic, m
               </div>
             )}
             {videoRecording && <p className="sandbox-video-status" role="status">{copy.sandboxVideoRecording(videoRemaining)}</p>}
+            {videoMicWarning && <p className="studio-error sandbox-video-warning" role="alert">{videoMicWarning}</p>}
             {videoError && <p className="studio-error" role="alert">{videoError}</p>}
             {!videoRecording && (
               <div className="text-editor__actions">

@@ -111,7 +111,7 @@ export interface SandboxActorHit {
 
 interface SandboxOptions {
   language?: Language
-  background?: HTMLImageElement | null
+  background?: HTMLImageElement | HTMLVideoElement | null
   orientation?: SandboxOrientation
 }
 
@@ -191,7 +191,7 @@ export class SandboxEngine {
   readonly canvas: HTMLCanvasElement
   private readonly context: CanvasRenderingContext2D
   private readonly sprites: SceneSprites
-  private background: HTMLImageElement | null
+  private background: HTMLImageElement | HTMLVideoElement | null
   private language: Language
   private width = SCENE_WIDTH
   private height = SCENE_HEIGHT
@@ -221,7 +221,7 @@ export class SandboxEngine {
   private constructor(
     canvas: HTMLCanvasElement,
     sprites: SceneSprites,
-    background: HTMLImageElement | null,
+    background: HTMLImageElement | HTMLVideoElement | null,
     language: Language,
     orientation: SandboxOrientation,
   ) {
@@ -237,7 +237,7 @@ export class SandboxEngine {
     this.frame = requestAnimationFrame(this.loop)
   }
 
-  setBackground(background: HTMLImageElement | null) {
+  setBackground(background: HTMLImageElement | HTMLVideoElement | null) {
     this.background = background
     this.draw()
   }

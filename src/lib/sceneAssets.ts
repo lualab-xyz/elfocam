@@ -53,10 +53,17 @@ export async function loadSceneSprites(language: Language = 'es'): Promise<Scene
 }
 
 function sourceDimensions(image: CanvasImageSource) {
-  const source = image as unknown as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number }
+  const source = image as unknown as {
+    naturalWidth?: number
+    naturalHeight?: number
+    videoWidth?: number
+    videoHeight?: number
+    width?: number
+    height?: number
+  }
   return {
-    width: Number(source.naturalWidth || source.width || 0),
-    height: Number(source.naturalHeight || source.height || 0),
+    width: Number(source.videoWidth || source.naturalWidth || source.width || 0),
+    height: Number(source.videoHeight || source.naturalHeight || source.height || 0),
   }
 }
 

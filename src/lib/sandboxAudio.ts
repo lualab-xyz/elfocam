@@ -6,6 +6,7 @@ interface EffectRoute {
 let audioContext: AudioContext | null = null
 let masterGain: GainNode | null = null
 let captureDestination: MediaStreamAudioDestinationNode | null = null
+let captureMicrophoneSource: MediaStreamAudioSourceNode | null = null
 let musicElement: HTMLAudioElement | null = null
 let musicSource: MediaElementAudioSourceNode | null = null
 let musicGain: GainNode | null = null
@@ -90,12 +91,23 @@ export function releaseEffectAudio(audio: HTMLAudioElement) {
   }
 }
 
+function disconnectMicrophoneSource() {
+  if (!captureMicrophoneSource) return
+  try {
+    captureMicrophoneSource.disconnect()
+  } catch {
+    // The node may already be disconnected.
+  }
+  captureMicrophoneSource = null
+}
+
 export async function startSandboxAudioCapture(
   musicAudio: HTMLAudioElement | null,
   activeEffects: Iterable<HTMLAudioElement> = [],
+  microphoneStream: MediaStream | null = null,
 ): Promise<MediaStream | null> {
   const context = ensureAudioContext()
-  if (!context || !masterGain) return null
+  if (!context || !masterGain) return microphoneStream
   if (context.state === 'suspended') {
     try {
       await context.resume()
@@ -116,8 +128,18 @@ export async function startSandboxAudioCapture(
       captureDestination.stream.getTracks().forEach((track) => track.stop())
       captureDestination = null
     }
+    disconnectMicrophoneSource()
     const destination = context.createMediaStreamDestination()
     masterGain.connect(destination)
+    if (microphoneStream && microphoneStream.getAudioTracks().length > 0) {
+      try {
+        const source = context.createMediaStreamSource(microphoneStream)
+        source.connect(destination)
+        captureMicrophoneSource = source
+      } catch {
+        // Keep recording without the microphone if it cannot be routed.
+      }
+    }
     captureDestination = destination
     captureActive = true
     for (const audio of activeEffects) {
@@ -134,6 +156,7 @@ export async function startSandboxAudioCapture(
 
 export function stopSandboxAudioCapture() {
   captureActive = false
+  disconnectMicrophoneSource()
   if (!captureDestination) return
   const destination = captureDestination
   captureDestination = null
