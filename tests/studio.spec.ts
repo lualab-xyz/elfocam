@@ -118,17 +118,23 @@ function inspectWebm(bytes: Uint8Array) {
   return { clusters, durationMs, timecodeScale: storedTimecodeScale }
 }
 
+async function openCreate(page: Page) {
+  await page.goto('./#/crear')
+  const panel = page.locator('.create-page')
+  await expect(panel).toBeVisible()
+  return panel
+}
+
 async function loadExample(page: Page) {
-  await page.goto('./')
+  await openCreate(page)
   await page.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()
-  await expect(page.locator('#mode-panel-create .drop-zone__preview')).toHaveCount(2)
+  await expect(page.locator('.create-page .drop-zone__preview')).toHaveCount(2)
   await page.getByRole('button', { name: 'Preparar la travesura' }).click()
 }
 
 async function openPlay(page: Page) {
-  await page.goto('./')
-  await page.getByRole('tab', { name: 'Juega y crea capturas' }).click()
-  const panel = page.locator('#mode-panel-play')
+  await page.goto('./#/snap')
+  const panel = page.locator('.snap-page')
   await expect(panel).toBeVisible()
   await expect(panel.locator('.sandbox-stage .canvas-loading')).toHaveCount(0)
   return panel
@@ -207,48 +213,55 @@ test('test_FEAT0005_REQ34_favicon_keeps_camera_and_adds_a_christmas_hat', async 
   }
 })
 
-test('test_FEAT0001_REQ21_modes_keep_independent_state_when_switching', async ({ page }) => {
+test('test_FEAT0011_REQ11_REQ12_REQ13_views_are_exclusive_and_hash_routes_reload_and_history_work', async ({ page }) => {
   await page.goto('./')
-  const tablist = page.getByRole('tablist', { name: 'Modos de ElfoCam' })
-  await expect(tablist).toBeVisible()
-  const createTab = page.getByRole('tab', { name: 'Crea tu vídeo' })
-  const playTab = page.getByRole('tab', { name: 'Juega y crea capturas' })
-  await expect(createTab).toHaveAttribute('aria-selected', 'true')
-  await expect(playTab).toHaveAttribute('aria-selected', 'false')
-  await expect(page.locator('#mode-panel-create')).toBeVisible()
-  await expect(page.locator('#mode-panel-play')).toBeHidden()
+  await expect(page.locator('.view--landing')).toBeVisible()
+  await expect(page.locator('.hub-view')).toHaveCount(0)
+  await expect(page.locator('.create-page')).toHaveCount(0)
+  await expect(page.locator('.snap-page')).toHaveCount(0)
+  await expect(page.locator('.help-view')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()
-  await expect(page.locator('#mode-panel-create .drop-zone__preview')).toHaveCount(2)
-  await page.getByRole('button', { name: 'Preparar la travesura' }).click()
-  await page.getByLabel('Nombre de la habitación').fill('Salón independiente')
+  await page.getByRole('link', { name: 'Jugar', exact: true }).click()
+  await expect(page).toHaveURL(/#\/juegos$/)
+  await expect(page.locator('.hub-view')).toBeVisible()
+  await expect(page.locator('.landing-hero')).toHaveCount(0)
+  await expect(page.locator('.hub-card--active')).toHaveCount(2)
+  await expect(page.locator('.hub-card--soon')).toHaveCount(3)
 
-  await playTab.click()
-  await expect(playTab).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#mode-panel-play')).toBeVisible()
-  await expect(page.locator('#mode-panel-create')).toBeHidden()
-  const playPanel = page.locator('#mode-panel-play')
-  await expect(playPanel.locator('.sandbox-stage .canvas-loading')).toHaveCount(0)
-  const canvasBackground = playPanel.locator('.sandbox-canvas')
-  await expect(canvasBackground).toHaveAttribute('data-background', /(entrada|salon)-/)
-  const backgroundBefore = await canvasBackground.getAttribute('data-background')
-  await playPanel.getByRole('button', { name: 'Guirnalda de luces navideñas', exact: true }).click()
-  await expect(playPanel.getByRole('button', { name: 'Guirnalda de luces navideñas', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.hub-card--create').click()
+  await expect(page).toHaveURL(/#\/crear$/)
+  await expect(page.locator('.create-page')).toBeVisible()
+  await expect(page.locator('.hub-view')).toHaveCount(0)
+  await expect(page.locator('.snap-page')).toHaveCount(0)
 
-  await createTab.click()
-  await expect(createTab).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('#mode-panel-create')).toBeVisible()
-  await expect(page.getByLabel('Nombre de la habitación')).toHaveValue('Salón independiente')
-  await expect(page.locator('#mode-panel-create .scene-summary__images figure')).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/juegos$/)
+  await expect(page.locator('.hub-view')).toBeVisible()
+  await page.goForward()
+  await expect(page.locator('.create-page')).toBeVisible()
 
-  await playTab.click()
-  await expect(canvasBackground).toHaveAttribute('data-background', backgroundBefore!)
-  await expect(playPanel.getByRole('button', { name: 'Guirnalda de luces navideñas', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.game-back').click()
+  await expect(page.locator('.hub-view')).toBeVisible()
+  await page.locator('.hub-card--snap').click()
+  await expect(page).toHaveURL(/#\/snap$/)
+  await expect(page.locator('.snap-page')).toBeVisible()
+  await expect(page.locator('.create-page')).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.locator('.snap-page')).toBeVisible()
+  await page.goto('./#/ayuda')
+  await expect(page.locator('.help-view')).toBeVisible()
+  await page.goto('./#/crear')
+  await expect(page.locator('.create-page')).toBeVisible()
+  await page.goto('./#/juegos')
+  await expect(page.locator('.hub-view')).toBeVisible()
+  await page.goto('./#/')
+  await expect(page.locator('.view--landing')).toBeVisible()
 })
 
 test('test_FEAT0001_REQ17_REQ22_REQ23_REQ24_REQ25_requires_two_photos_validates_files_and_shows_simplified_settings', async ({ page }) => {
-  await page.goto('./')
-  const createPanel = page.locator('#mode-panel-create')
+  await page.goto('./#/crear')
+  const createPanel = page.locator('.create-page')
   const continueButton = page.getByRole('button', { name: 'Preparar la travesura' })
   await expect(continueButton).toBeDisabled()
   await expect(createPanel.locator('.photo-slot')).toHaveCount(2)
@@ -330,7 +343,7 @@ test('test_FEAT0001_REQ17_REQ22_REQ23_REQ24_REQ25_requires_two_photos_validates_
   await expect(standard).toHaveAttribute('aria-pressed', 'true')
   await expect(total).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('.manual-builder')).toHaveCount(0)
-  await expect(page.locator('#mode-panel-create .action-palette')).toHaveCount(0)
+  await expect(page.locator('.create-page .action-palette')).toHaveCount(0)
   await expect(page.locator('.chaos-summary')).toHaveCount(0)
   await expect(standard.locator('.creation-mode__icon')).toBeVisible()
   await expect(standard).toContainText('Una trastada que crece hasta el gran final.')
@@ -347,23 +360,23 @@ test('test_FEAT0001_REQ17_REQ22_REQ23_REQ24_REQ25_requires_two_photos_validates_
   await expect(standard).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('test_FEAT0001_REQ31_REQ32_FEAT0007_REQ21_REQ12_FEAT0003_REQ110_REQ111_home_and_shared_music_controls', async ({ page }) => {
+test('test_FEAT0011_REQ21_REQ22_REQ23_REQ34_REQ71_landing_play_hub_cards_and_shared_music_controls', async ({ page }) => {
   await page.goto('./')
-  await expect(page.locator('.how-flow__card')).toHaveCount(3)
-  await expect(page.locator('.how-flow__arrow')).toHaveCount(2)
-  await expect(page.locator('.how-compact')).toHaveCount(0)
-  await expect(page.locator('.how-grid')).toHaveCount(0)
-  await expect(page.getByText(/solo 30 segundos de magia/i)).toHaveCount(0)
+  await expect(page.locator('.how-flow__card')).toHaveCount(0)
+  await expect(page.locator('.site-footer')).toHaveCount(0)
+  await expect(page.locator('.landing-play')).toHaveText('Jugar')
   await expect(page.locator('.music-player__play')).toHaveText('')
   const trackBox = await page.locator('.music-player__select').boundingBox()
   const playBox = await page.locator('.music-player__play').boundingBox()
   expect(trackBox!.x + trackBox!.width).toBeLessThanOrEqual(playBox!.x + 1)
 
-  await page.getByRole('link', { name: 'Juega con los elfos' }).click()
-  await expect(page.getByRole('tab', { name: 'Juega y crea capturas' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('link', { name: 'Jugar', exact: true }).click()
+  await expect(page.locator('.hub-card--create')).toContainText('Crea tu vídeo')
+  await expect(page.locator('.hub-card--snap')).toContainText('Elfo Snap')
+  await expect(page.locator('.hub-card--soon')).toHaveCount(3)
   await expect(page.locator('.music-player__select:visible')).toHaveCount(1)
 
-  await page.getByRole('tab', { name: 'Crea tu vídeo' }).click()
+  await page.locator('.hub-card--create').click()
   await page.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()
   await page.getByRole('button', { name: 'Preparar la travesura' }).click()
   const sceneTrack = page.getByLabel('Banda sonora')
@@ -376,11 +389,16 @@ test('test_FEAT0001_REQ31_REQ32_FEAT0007_REQ21_REQ12_FEAT0003_REQ110_REQ111_home
   expect(await page.locator('.privacy-note').count()).toBe(0)
   await page.getByRole('button', { name: 'Cambiar fotos' }).click()
   expect(await page.locator('.privacy-note span').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14)
+
+  await page.locator('.game-back').click()
+  await page.locator('.hub-card--snap').click()
+  await expect(page.locator('.music-player__select:visible')).toHaveCount(0)
+  await expect(page.locator('.snap-page .action-palette')).toBeVisible()
+  expect(await page.locator('.music-player__audio').evaluate((element: HTMLAudioElement) => element.playbackRate)).toBe(1.5)
 })
 
 test('test_FEAT0008_REQ23_REQ24_FEAT0003_REQ112_FEAT0001_REQ33_refines_selectors_compact_cards_and_type_scale', async ({ page }) => {
-  await loadExample(page)
-
+  await page.goto('./#/juegos')
   const language = page.locator('.language-flags')
   const spanishFlag = language.getByRole('button', { name: 'Español' })
   const englishFlag = language.getByRole('button', { name: 'English' })
@@ -396,6 +414,7 @@ test('test_FEAT0008_REQ23_REQ24_FEAT0003_REQ112_FEAT0001_REQ33_refines_selectors
   await expect(page.locator('.music-player__select')).toHaveCSS('background-color', 'rgb(208, 239, 145)')
   await expect(page.locator('.music-player__play')).toHaveCSS('background-color', 'rgb(208, 239, 145)')
 
+  await loadExample(page)
   const sceneTrack = page.getByLabel('Banda sonora')
   await sceneTrack.selectOption('deck-the-halls-b')
   await expect(sceneTrack).toHaveCSS('background-color', 'rgb(41, 71, 58)')
@@ -428,7 +447,7 @@ test('test_FEAT0001_REQ45_REQ46_REQ47_FEAT0002_REQ42_standard_video_records_down
   page.on('pageerror', (error) => pageErrors.push(error.message))
 
   await loadExample(page)
-  const createPanel = page.locator('#mode-panel-create')
+  const createPanel = page.locator('.create-page')
   await expect(page.locator('[data-creation-mode="standard"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(createPanel.locator('.chaos-summary')).toHaveCount(0)
   await page.getByLabel('Nombre de la habitación').fill('Salón Estándar')
@@ -500,7 +519,7 @@ test('test_FEAT0001_REQ45_REQ46_REQ47_FEAT0002_REQ42_standard_video_records_down
   await page.getByRole('button', { name: 'Editar ajustes' }).click()
   await expect(page.getByLabel('Nombre de la habitación')).toHaveValue('Salón Estándar')
   await expect(page.locator('[data-creation-mode="standard"]')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('#mode-panel-create .action-palette')).toHaveCount(0)
+  await expect(page.locator('.create-page .action-palette')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Reproducir música' })).toBeVisible()
   expect(await audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(true)
   expect(pageErrors).toEqual([])
@@ -512,7 +531,7 @@ test('test_FEAT0002_REQ14_REQ33_REQ42_FEAT0001_REQ45_REQ46_REQ48_FEAT0003_REQ36_
   page.on('pageerror', (error) => pageErrors.push(error.message))
 
   await loadExample(page)
-  const createPanel = page.locator('#mode-panel-create')
+  const createPanel = page.locator('.create-page')
   await page.locator('[data-creation-mode="total"]').click()
   await expect(page.locator('.chaos-summary')).toHaveCount(0)
   await expect(createPanel.locator('[data-creation-mode="total"]')).toHaveAttribute('aria-pressed', 'true')
@@ -563,8 +582,8 @@ test('test_FEAT0002_REQ14_REQ33_REQ42_FEAT0001_REQ45_REQ46_REQ48_FEAT0003_REQ36_
   expect(await audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(true)
 
   await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
-  await expect(page.locator('#mode-panel-create .photo-grid')).toBeVisible()
-  await expect(page.locator('#mode-panel-create .drop-zone__preview')).toHaveCount(0)
+  await expect(page.locator('.create-page .photo-grid')).toBeVisible()
+  await expect(page.locator('.create-page .drop-zone__preview')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Preparar la travesura' })).toBeDisabled()
   await expect(page.locator('video')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Reproducir música' })).toBeVisible()
@@ -600,7 +619,7 @@ test('test_FEAT0004_REQ15_REQ16_REQ31_sandbox_arms_tools_previews_dice_repeats_a
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
   const playPanel = await openPlay(page)
-  await expect(playPanel.getByRole('heading', { name: 'Juega y crea capturas' })).toBeVisible()
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
   const canvas = playPanel.locator('.sandbox-canvas')
   await expect(canvas).toHaveAttribute('aria-label', 'Escena interactiva para jugar con los elfos')
   const paletteButtons = playPanel.locator('.palette-panel button')
@@ -754,7 +773,7 @@ test('test_FEAT0004_REQ15_REQ16_REQ31_sandbox_arms_tools_previews_dice_repeats_a
   await expect.poll(() => canvas.getAttribute('data-background')).toMatch(/(entrada|salon)-/)
   await expect(canvas).toHaveAttribute('data-actor-count', '0')
   await expect(canvas).toBeVisible()
-  await expect(playPanel.getByRole('heading', { name: 'Juega y crea capturas' })).toBeVisible()
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
   expect(pageErrors).toEqual([])
 })
 
@@ -783,7 +802,7 @@ test('test_FEAT0004_REQ16_REQ43_REQ44_REQ45_capture_freezes_drags_erases_adds_te
 
   await playPanel.getByRole('button', { name: 'Pausar la imagen', exact: true }).click()
   await expect(canvas).toHaveAttribute('data-capturing', 'true')
-  await expect(playPanel.getByRole('heading', { name: 'Juega y crea capturas' })).toBeVisible()
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
   await expect(playPanel.locator('.sandbox-capture-badge')).toHaveCount(0)
   await expect(playPanel.locator('.action-palette')).toBeVisible()
   await expect(playPanel.getByRole('tab')).toHaveCount(4)
@@ -914,7 +933,7 @@ test('test_FEAT0004_REQ16_REQ43_REQ44_REQ45_capture_freezes_drags_erases_adds_te
 
   await playPanel.getByRole('button', { name: 'Volver al juego', exact: true }).click()
   await expect(canvas).toHaveAttribute('data-capturing', 'false')
-  await expect(playPanel.getByRole('heading', { name: 'Juega y crea capturas' })).toBeVisible()
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
   await expect(playPanel.locator('.sandbox-capture-badge')).toHaveCount(0)
   await expect(playPanel.getByRole('button', { name: 'Pausar la imagen', exact: true })).toBeVisible()
   await expect(playPanel.getByRole('tab')).toHaveCount(4)
@@ -939,11 +958,20 @@ test('test_FEAT0003_REQ11_REQ12_REQ13_REQ41_REQ18_REQ112_web_music_is_shared_opt
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.playbackRate)).toBe(1)
   await expect(page.getByRole('button', { name: 'Pausar música' })).toBeVisible()
-  await expect(page.locator('.music-attribution')).toContainText(`"${titles[initialTrack]}" Kevin MacLeod`)
+  await expect(page.locator('.music-attribution')).toHaveCount(0)
+  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
+  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.playbackRate)).toBe(1)
+  await expect(page.getByRole('button', { name: 'Pausar música' })).toBeVisible()
+  await page.locator('.header-help').click()
+  await expect(page.locator('.help-card__attribution')).toContainText(`"${titles[initialTrack]}" Kevin MacLeod`)
   await expect(page.getByRole('link', { name: 'incompetech.com', exact: true })).toHaveAttribute('href', 'https://incompetech.com')
   await expect(page.getByRole('link', { name: 'CC BY 4.0', exact: true })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/')
+  await page.locator('.help-back').click()
+  await expect(page.locator('.view--landing')).toBeVisible()
 
   await expect(selector.locator('option[value="none"]')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Jugar', exact: true }).click()
+  await page.locator('.hub-card--create').click()
   await page.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()
   await page.getByRole('button', { name: 'Preparar la travesura' }).click()
   await page.getByLabel('Banda sonora').selectOption('none')
@@ -961,7 +989,6 @@ test('test_FEAT0003_REQ11_REQ12_REQ13_REQ41_REQ18_REQ112_web_music_is_shared_opt
   await selector.selectOption('deck-the-halls-b')
   await expect(audio).toHaveAttribute('src', /\/audio\/music\/deck-the-halls-b\.mp3$/)
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
-  await expect(page.locator('.music-attribution')).toContainText('"Deck the Halls" Kevin MacLeod')
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.playbackRate)).toBe(1)
   await page.getByRole('button', { name: 'Pausar música' }).click()
   await expect(page.getByRole('button', { name: 'Reproducir música' })).toBeVisible()
@@ -969,11 +996,15 @@ test('test_FEAT0003_REQ11_REQ12_REQ13_REQ41_REQ18_REQ112_web_music_is_shared_opt
 
   await page.getByRole('button', { name: 'Reproducir música' }).click()
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
-  await page.getByRole('tab', { name: 'Juega y crea capturas' }).click()
-  await expect(page.locator('#mode-panel-play')).toBeVisible()
+  await page.locator('.game-back').click()
+  await page.locator('.hub-card--snap').click()
+  await expect(page.locator('.snap-page')).toBeVisible()
   await page.waitForTimeout(300)
   expect(await audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
   expect(await audio.evaluate((element: HTMLAudioElement) => element.playbackRate)).toBe(1.5)
+  await page.locator('.game-back').click()
+  await page.locator('.header-help').click()
+  await expect(page.locator('.help-card__attribution')).toContainText('"Deck the Halls" Kevin MacLeod')
 })
 
 test('test_FEAT0003_REQ15_REQ16_REQ18_attempts_autoplay_and_recovers_from_browser_blocking', async ({ page }) => {
@@ -999,8 +1030,10 @@ test('test_FEAT0003_REQ15_REQ16_REQ18_attempts_autoplay_and_recovers_from_browse
   await expect(page.getByRole('button', { name: 'Reproducir música' })).toBeVisible()
 
   await page.evaluate(() => { document.documentElement.dataset.audioAllowed = 'yes' })
+  await page.getByRole('link', { name: 'Jugar', exact: true }).click()
+  await page.locator('.hub-card--create').click()
   await page.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()
-  await expect(page.locator('#mode-panel-create .drop-zone__preview')).toHaveCount(2)
+  await expect(page.locator('.create-page .drop-zone__preview')).toHaveCount(2)
   await expect(page.getByRole('button', { name: 'Pausar música' })).toBeVisible()
   await page.getByRole('button', { name: 'Preparar la travesura' }).click()
   await expect(page.getByRole('button', { name: 'Pausar música' })).toBeVisible()
@@ -1010,28 +1043,35 @@ test('test_FEAT0003_REQ15_REQ16_REQ18_attempts_autoplay_and_recovers_from_browse
   expect(await audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(true)
 })
 
-test('test_FEAT0007_REQ11_REQ12_home_offers_create_play_discreet_help_and_local_privacy', async ({ page }) => {
+test('test_FEAT0011_REQ14_REQ22_REQ23_REQ61_REQ62_REQ63_landing_help_and_hub_navigation_and_local_privacy', async ({ page }) => {
   await page.goto('./')
   const hero = page.locator('.hero')
-  const create = hero.getByRole('link', { name: 'Crea tu vídeo', exact: true })
-  const play = hero.getByRole('link', { name: 'Solo quiero jugar', exact: true })
-  await expect(create).toBeVisible()
+  const play = hero.getByRole('link', { name: 'Jugar', exact: true })
   await expect(play).toBeVisible()
-  await expect(hero.locator('.hero__help')).toContainText('Cómo funciona')
   await expect(hero.locator('.hero__trust')).toContainText('Funciona en tu móvil')
   await expect(hero.locator('.hero__trust')).toContainText('no se suben a servidores')
+  const flags = await page.locator('.language-flags').boundingBox()
+  const help = await page.locator('.header-help').boundingBox()
+  expect(flags).not.toBeNull()
+  expect(help).not.toBeNull()
+  expect(help!.x).toBeGreaterThanOrEqual(flags!.x + flags!.width - 1)
+
+  await page.locator('.header-help').click()
+  await expect(page).toHaveURL(/#\/ayuda$/)
+  const helpView = page.locator('.help-view')
+  await expect(helpView).toBeVisible()
+  await expect(helpView).toContainText('Nada sale de tu dispositivo')
+  await expect(helpView).toContainText('No se envían a ningún servidor')
+  await expect(helpView).toContainText('Código en GitHub')
+  await expect(helpView).toContainText('CC BY 4.0')
+  await expect(helpView.locator('.help-card__link')).toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
+  await helpView.getByRole('button', { name: 'Volver', exact: true }).click()
+  await expect(page.locator('.view--landing')).toBeVisible()
 
   await play.click()
-  await expect(page.getByRole('tab', { name: 'Juega y crea capturas' })).toHaveAttribute('aria-selected', 'true')
-  await page.locator('.site-header .brand-link').click()
-  await create.click()
-  await expect(page.getByRole('tab', { name: 'Crea tu vídeo' })).toHaveAttribute('aria-selected', 'true')
-
-  const inspirationCta = page.locator('.inspiration-cta').getByRole('link', { name: 'Juega con los elfos' })
-  await expect(inspirationCta).toBeVisible()
-  await expect(page.locator('.inspiration-cta')).toContainText('Pausa la acción')
-  await inspirationCta.click()
-  await expect(page.getByRole('tab', { name: 'Juega y crea capturas' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.hub-view')).toBeVisible()
+  await page.locator('.hub-card--create').click()
+  await expect(page.locator('.create-page')).toBeVisible()
 })
 
 for (const width of [320, 390]) {
@@ -1047,8 +1087,9 @@ for (const width of [320, 390]) {
     expect(visual!.x + visual!.width).toBeLessThanOrEqual(width + 1)
     await page.screenshot({ path: `test-results/home-mobile-${width}-feat0010.png`, fullPage: true })
 
+    await page.goto('./#/crear')
     await page.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()
-    const createPanel = page.locator('#mode-panel-create')
+    const createPanel = page.locator('.create-page')
     await expect(createPanel.locator('.drop-zone__preview')).toHaveCount(2)
     const zones = await createPanel.locator('.drop-zone').evaluateAll((elements) => elements.map((element) => {
       const box = element.getBoundingClientRect()
@@ -1061,8 +1102,8 @@ for (const width of [320, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
     await page.screenshot({ path: `test-results/photos-mobile-${width}-feat0010.png`, fullPage: true })
 
-    await page.getByRole('tab', { name: 'Juega y crea capturas' }).click()
-    const playPanel = page.locator('#mode-panel-play')
+    await page.goto('./#/snap')
+    const playPanel = page.locator('.snap-page')
     await expect(playPanel.locator('.sandbox-stage .canvas-loading')).toHaveCount(0)
     const canvas = playPanel.locator('.sandbox-canvas')
     await expect(canvas).toHaveAttribute('width', '720')
@@ -1118,7 +1159,7 @@ test('test_FEAT0004_REQ31_REQ44_FEAT0008_REQ52_FEAT0007_REQ13_FEAT0003_REQ15_kee
   expect(controlBox!.y + controlBox!.height).toBeLessThanOrEqual(844)
 
   await loadExample(page)
-  const createPanel = page.locator('#mode-panel-create')
+  const createPanel = page.locator('.create-page')
   await expect(createPanel.locator('[data-creation-mode="standard"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(createPanel.locator('[data-creation-mode="total"]')).toBeVisible()
   await expect(createPanel.getByRole('button', { name: 'Grabar mi trastada' })).toBeVisible()
@@ -1138,8 +1179,8 @@ test('test_FEAT0004_REQ31_REQ44_FEAT0008_REQ52_FEAT0007_REQ13_FEAT0003_REQ15_kee
   expect(timeBox!.x).toBeGreaterThan(dateBox!.x + 20)
   await page.screenshot({ path: 'test-results/settings-mobile.png', fullPage: true })
 
-  await page.getByRole('tab', { name: 'Juega y crea capturas' }).click()
-  const playPanel = page.locator('#mode-panel-play')
+  await page.goto('./#/snap')
+  const playPanel = page.locator('.snap-page')
   await expect(playPanel).toBeVisible()
   await expect(playPanel.locator('.sandbox-stage .canvas-loading')).toHaveCount(0)
   await expect(playPanel.getByRole('tab')).toHaveCount(4)
@@ -1164,7 +1205,7 @@ test('test_FEAT0004_REQ31_REQ44_FEAT0008_REQ52_FEAT0007_REQ13_FEAT0003_REQ15_kee
 
   await playPanel.getByRole('button', { name: 'Pausar la imagen', exact: true }).click()
   await expect(playPanel.locator('.sandbox-canvas')).toHaveAttribute('data-capturing', 'true')
-  await expect(playPanel.getByRole('heading', { name: 'Juega y crea capturas' })).toBeVisible()
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
   await expect(playPanel.getByRole('tab')).toHaveCount(4)
   await expect(playPanel.locator('.palette-panel button')).toHaveCount(10)
   await playPanel.getByRole('tab', { name: 'Edición', exact: true }).click()
@@ -1179,55 +1220,54 @@ test('test_FEAT0004_REQ31_REQ44_FEAT0008_REQ52_FEAT0007_REQ13_FEAT0003_REQ15_kee
   await page.screenshot({ path: 'test-results/capture-mobile.png', fullPage: true })
   await playPanel.getByRole('button', { name: 'Volver al juego', exact: true }).click()
   await expect(playPanel.locator('.sandbox-canvas')).toHaveAttribute('data-capturing', 'false')
-  await expect(playPanel.getByRole('heading', { name: 'Juega y crea capturas' })).toBeVisible()
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
 })
 
-test('test_FEAT0006_REQ21_REQ13_REQ32_REQ14_FEAT0003_REQ112_switches_language_persists_metadata_and_translates_studio_and_legal_copy', async ({ page }) => {
+test('test_FEAT0006_REQ21_REQ13_REQ32_REQ14_FEAT0003_REQ112_FEAT0011_REQ73_switches_language_persists_metadata_and_translates_views', async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('html')).toHaveAttribute('lang', 'es')
   await expect(page).toHaveTitle('ElfoCam · Graba la trastada')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Convierte las fotos de tu casa/)
-  await expect(page.locator('.music-attribution')).toContainText('Kevin MacLeod (incompetech.com)')
-  await expect(page.locator('.music-attribution')).toContainText('Licensed under Creative Commons: CC BY 4.0')
-  await expect(page.locator('.music-attribution')).not.toContainText('http://creativecommons.org')
 
   await page.locator('.language-flags').getByRole('button', { name: 'English' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page).toHaveTitle('ElfoCam · Record the mischief')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Turn photos of your home/)
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'ElfoCam · They make the mischief, you capture the proof')
-  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/They make/i)
   await expect(page.getByRole('heading', { level: 1 })).not.toContainText(/trastada/i)
-  await expect(page.getByRole('link', { name: 'How it works' }).first()).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Create my video' }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Play', exact: true })).toBeVisible()
   await expect(page.locator('.camera-card__time')).toContainText('18 DEC')
   await expect(page.getByLabel('Christmas song')).not.toContainText('No music')
   await expect(page.getByLabel('Christmas song')).toContainText('Up on a Housetop')
   await expect(page.getByRole('switch', { name: /Fast song \(1\.5×\)/ })).toHaveCount(0)
-  await expect(page.locator('.community-copy')).toContainText('@elfocam.ig')
-  await expect(page.locator('.community-copy')).toContainText('#ElfoCam')
-  await expect(page.locator('.music-attribution')).toContainText('Kevin MacLeod (incompetech.com)')
-  await expect(page.locator('.music-attribution')).toContainText('Licensed under Creative Commons: CC BY 4.0')
-  await expect(page.locator('.music-attribution')).not.toContainText('http://creativecommons.org')
+  await expect(page.locator('.community-copy')).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('elfocam-language'))).toBe('en')
 
-  await page.getByRole('button', { name: 'Privacy' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Your magic, your photos, your privacy')
-  await expect(page.getByRole('dialog')).toContainText('ElfoCam processes the photographs')
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.locator('.header-help').click()
+  const help = page.locator('.help-view')
+  await expect(help).toContainText('Nothing leaves your device')
+  await expect(help).toContainText('They are not sent to any server')
+  await expect(help).toContainText('Kevin MacLeod (incompetech.com)')
+  await expect(help).toContainText('Licensed under Creative Commons: CC BY 4.0')
+  await expect(help).not.toContainText('http://creativecommons.org')
+  await expect(help.getByRole('link', { name: 'CC BY 4.0', exact: true })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/')
+  await expect(help.locator('.help-card__link')).toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
+  await help.getByRole('button', { name: 'Back', exact: true }).click()
 
+  await page.getByRole('link', { name: 'Play', exact: true }).click()
+  await page.locator('.hub-card--create').click()
   await page.getByRole('button', { name: 'Try sample photos' }).click()
   await expect(page.getByText('Sample scene loaded. The elves have already been here!')).toBeVisible()
-  await expect(page.locator('#mode-panel-create .drop-zone__preview')).toHaveCount(2)
+  await expect(page.locator('.create-page .drop-zone__preview')).toHaveCount(2)
   await page.getByRole('button', { name: 'Prepare the mischief' }).click()
   await expect(page.getByLabel('Room name')).toBeVisible()
   await expect(page.getByLabel('Soundtrack')).toContainText('No music')
   await expect(page.locator('[data-creation-mode="standard"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.chaos-summary')).toHaveCount(0)
   await expect(page.locator('.scene-summary')).not.toContainText('30 s standard mischief')
-  await expect(page.locator('#mode-panel-create').getByText('Mischief palette')).toHaveCount(0)
-  await expect(page.locator('#mode-panel-create .action-palette')).toHaveCount(0)
+  await expect(page.locator('.create-page').getByText('Mischief palette')).toHaveCount(0)
+  await expect(page.locator('.create-page .action-palette')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Christmas lights garland', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Elf 1', exact: true })).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Transition to the final disaster' })).toHaveCount(0)
@@ -1238,48 +1278,57 @@ test('test_FEAT0006_REQ21_REQ13_REQ32_REQ14_FEAT0003_REQ112_switches_language_pe
   await expect(page.locator('[data-creation-mode="total"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Record my mischief' })).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Play and make captures' }).click()
-  await expect(page.locator('#mode-panel-play').getByRole('heading', { name: 'Play and make captures' })).toBeVisible()
-  await expect(page.locator('#mode-panel-play').locator('.sandbox-stage .canvas-loading')).toHaveCount(0)
-  await expect(page.locator('#mode-panel-play').getByRole('button', { name: 'Pause the image', exact: true })).toBeVisible()
-  await expect(page.locator('#mode-panel-play').getByRole('button', { name: 'Surprise dice', exact: true })).toBeEnabled()
+  await page.goto('./#/snap')
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
+  await expect(page.locator('.snap-page').locator('.sandbox-stage .canvas-loading')).toHaveCount(0)
+  await expect(page.locator('.snap-page').getByRole('button', { name: 'Pause the image', exact: true })).toBeVisible()
+  await expect(page.locator('.snap-page').getByRole('button', { name: 'Surprise dice', exact: true })).toBeEnabled()
 
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
+  await page.goto('./')
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/They make/i)
   await expect(page.locator('.language-flags').getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('test_FEAT0006_REQ21_FEAT0008_REQ21_mobile_header_uses_flags_without_menu_and_keeps_desktop_controls', async ({ page }) => {
+test('test_FEAT0006_REQ21_FEAT0008_REQ21_FEAT0011_REQ14_mobile_header_uses_flags_and_help_without_menu_and_keeps_desktop_controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./')
   await expect(page.getByRole('button', { name: /Abrir menú|Close menu/ })).toHaveCount(0)
   await expect(page.locator('.language-flags')).toBeVisible()
-  await expect(page.locator('.site-nav')).toBeHidden()
-  const mobileLanguage = page.locator('.mobile-language')
-  await expect(mobileLanguage).toBeVisible()
+  await expect(page.locator('.site-nav')).toHaveCount(0)
+  const mobileLanguage = page.locator('.language-flags')
   const group = await mobileLanguage.boundingBox()
+  const help = await page.locator('.header-help').boundingBox()
   expect(group).not.toBeNull()
-  expect(group!.x + group!.width).toBeGreaterThan(390 - 32)
+  expect(help).not.toBeNull()
   expect(group!.x + group!.width).toBeLessThanOrEqual(390)
+  expect(help!.x).toBeGreaterThanOrEqual(group!.x + group!.width - 1)
+  expect(help!.x + help!.width).toBeLessThanOrEqual(390)
   await expect(mobileLanguage.getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'true')
   await mobileLanguage.getByRole('button', { name: 'English' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/They make/i)
   await expect(mobileLanguage.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.language-flags').getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.setViewportSize({ width: 1280, height: 900 })
   await expect(page.locator('.language-flags')).toBeVisible()
-  await expect(page.locator('.site-nav')).toBeVisible()
-  await expect(mobileLanguage).toBeVisible()
+  await expect(page.locator('.header-help')).toBeVisible()
   await page.locator('.language-flags').getByRole('button', { name: 'Spanish' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+
+  await page.goto('./#/crear')
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Crea tu vídeo')
+  await expect(page.locator('.game-back')).toBeVisible()
+  await expect(page.locator('.language-flags')).toHaveCount(0)
+  await page.locator('.game-back').click()
+  await expect(page.locator('.hub-view')).toBeVisible()
 })
 
 test('test_FEAT0001_REQ23_uses_fixed_red_elves_and_removes_cast_color_controls', async ({ page }) => {
   await loadExample(page)
-  const createPanel = page.locator('#mode-panel-create')
+  const createPanel = page.locator('.create-page')
   await expect(page.getByText(/Color del elfo/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: '1 elfo', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '2 elfos', exact: true })).toHaveCount(0)
@@ -1319,95 +1368,73 @@ test('test_FEAT0001_REQ23_uses_fixed_red_elves_and_removes_cast_color_controls',
 })
 
 test('test_FEAT0010_REQ11_removes_advertising_ui_and_styles', async ({ page }) => {
-  await page.goto('./')
-  await expect(page.locator('.ad-card')).toHaveCount(0)
-  await expect(page.getByText('Anúnciate')).toHaveCount(0)
-  await expect(page.getByText(/PUBLICIDAD/i)).toHaveCount(0)
-  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0)
-  await expect(page.locator('.site-nav')).not.toContainText(/anúnciate/i)
-  await expect(page.locator('.site-footer')).not.toContainText(/anúnciate/i)
-  await page.getByRole('button', { name: 'Privacidad' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Tu magia, tus fotos, tu privacidad')
-  await expect(page.getByRole('dialog')).not.toContainText(/publicidad/i)
+  for (const route of ['./', './#/juegos', './#/ayuda', './#/crear']) {
+    await page.goto(route)
+    await expect(page.locator('.ad-card')).toHaveCount(0)
+    await expect(page.getByText('Anúnciate')).toHaveCount(0)
+    await expect(page.getByText(/PUBLICIDAD/i)).toHaveCount(0)
+    await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0)
+  }
+  await page.goto('./#/ayuda')
+  await expect(page.locator('.help-view')).not.toContainText(/anúnciate/i)
+  await expect(page.locator('.help-view')).toContainText('Sin cuentas ni anuncios activos')
 })
 
-test('test_FEAT0005_REQ51_footer_credits_bruno_grillo_and_lualab_with_accessible_links_in_both_languages', async ({ page }) => {
-  await page.goto('./')
-  const about = page.locator('.footer-about')
-  await expect(about).toHaveText('Aplicación creada con IA por Bruno Grillo. Un experimento de lualab.xyz.')
-  await expect(about).not.toContainText('http')
-  const brunoEs = about.getByRole('link', { name: 'Bruno Grillo', exact: true })
-  const labEs = about.getByRole('link', { name: 'lualab.xyz', exact: true })
-  await expect(brunoEs).toHaveAttribute('href', 'https://brunogrillo.dev')
-  await expect(brunoEs).toHaveAttribute('target', '_blank')
-  await expect(brunoEs).toHaveAttribute('rel', 'noreferrer')
-  await expect(labEs).toHaveAttribute('href', 'https://lualab.xyz')
-  await expect(labEs).toHaveAttribute('target', '_blank')
-  await expect(labEs).toHaveAttribute('rel', 'noreferrer')
+test('test_FEAT0005_REQ51_FEAT0011_REQ43_footer_is_minimal_in_create_with_privacy_and_repo_links_in_both_languages', async ({ page }) => {
+  await page.goto('./#/crear')
+  const footer = page.locator('.game-footer')
+  await expect(footer).toContainText('Sin subidas. Sin registro.')
+  await expect(footer).not.toContainText('Bruno Grillo')
+  await expect(page.locator('.site-footer')).toHaveCount(0)
+  await expect(footer.getByRole('button', { name: 'Privacidad', exact: true })).toBeVisible()
+  await expect(footer.getByRole('link', { name: 'Código en GitHub', exact: true }))
+    .toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
+  await footer.getByRole('button', { name: 'Privacidad', exact: true }).click()
+  await expect(page.locator('.help-view')).toBeVisible()
 
-  const community = page.locator('.community-copy p')
-  await expect(page.locator('body')).not.toContainText('Los vídeos más traviesos podrían aparecer en nuestra comunidad')
-  const communityBreak = await community.evaluate((element) => {
-    const br = element.querySelector('br')
-    return {
-      before: br?.previousSibling?.textContent,
-      after: br?.nextSibling?.textContent,
-    }
-  })
-  expect(communityBreak).toEqual({
-    before: '.',
-    after: 'Nos encanta descubrir lo que vuestros elfos hacen cuando apagáis la luz.',
-  })
-
+  await page.goto('./#/crear')
+  await page.locator('.game-back').click()
   await page.locator('.language-flags').getByRole('button', { name: 'English' }).click()
-  await expect(about).toHaveText('AI-powered app by Bruno Grillo. A lualab.xyz experiment.')
-  await expect(about).not.toContainText('http')
-  await expect(about.getByRole('link', { name: 'Bruno Grillo', exact: true })).toHaveAttribute('href', 'https://brunogrillo.dev')
-  await expect(about.getByRole('link', { name: 'lualab.xyz', exact: true })).toHaveAttribute('href', 'https://lualab.xyz')
+  await page.locator('.hub-card--create').click()
+  const footerEn = page.locator('.game-footer')
+  await expect(footerEn).toContainText('No uploads. No sign-up.')
+  await expect(footerEn.getByRole('button', { name: 'Privacy', exact: true })).toBeVisible()
+  await expect(footerEn.getByRole('link', { name: 'Source on GitHub', exact: true }))
+    .toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
 })
 
-test('test_FEAT0007_REQ45_footer_links_to_github_repository_in_both_languages', async ({ page }) => {
-  await page.goto('./')
-  const repo = page.locator('.footer-links').getByRole('link', { name: 'Código en GitHub', exact: true })
-  await expect(repo).toBeVisible()
-  await expect(repo).toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
-  await expect(repo).toHaveAttribute('target', '_blank')
-  await expect(repo).toHaveAttribute('rel', 'noreferrer')
+test('test_FEAT0007_REQ45_FEAT0011_REQ62_help_and_create_footer_link_to_github_repository_in_both_languages', async ({ page }) => {
+  await page.goto('./#/ayuda')
+  const helpRepo = page.locator('.help-card__link')
+  await expect(helpRepo).toBeVisible()
+  await expect(helpRepo).toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
+  await expect(helpRepo).toHaveAttribute('target', '_blank')
+  await expect(helpRepo).toHaveAttribute('rel', 'noreferrer')
 
   await page.locator('.language-flags').getByRole('button', { name: 'English' }).click()
-  const repoEn = page.locator('.footer-links').getByRole('link', { name: 'Source on GitHub', exact: true })
-  await expect(repoEn).toBeVisible()
-  await expect(repoEn).toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
-  await expect(repoEn).toHaveAttribute('target', '_blank')
-  await expect(repoEn).toHaveAttribute('rel', 'noreferrer')
+  await expect(page.locator('.help-view')).toContainText('Source on GitHub')
+  await expect(helpRepo).toHaveAttribute('href', 'https://github.com/lualab-xyz/elfocam')
 
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 700 })
-    await page.goto('./')
-    const link = page.locator('.footer-links a[href="https://github.com/lualab-xyz/elfocam"]')
+    await page.goto('./#/crear')
+    const link = page.locator('.game-footer a[href="https://github.com/lualab-xyz/elfocam"]')
     await link.scrollIntoViewIfNeeded()
     await expect(link).toBeVisible()
-    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(32)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
 })
 
-test('test_FEAT0007_REQ41_FEAT0003_REQ113_REQ42_footer_docks_music_without_losing_track_or_playback', async ({ page }) => {
+test('test_FEAT0007_REQ41_FEAT0003_REQ113_REQ42_FEAT0011_REQ71_floating_music_persists_track_and_playback_between_views', async ({ page }) => {
   await page.goto('./')
   const dock = page.locator('.music-dock')
   const selector = page.getByLabel('Canción navideña')
   const audio = page.locator('.music-player__audio')
-  const footer = page.locator('.site-footer')
   const initialTrack = await selector.inputValue()
   const nextTrack = initialTrack === 'jingle-bells-3' ? 'deck-the-halls-b' : 'jingle-bells-3'
 
   await expect(dock).toHaveCSS('position', 'fixed')
-  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
-  await footer.scrollIntoViewIfNeeded()
-  await expect(dock).toHaveClass(/music-dock--footer/)
-  await expect(dock).toHaveCSS('position', 'static')
-  await expect(page.locator('.footer-music__controls > .music-dock')).toHaveCount(1)
-  await expect(selector).toHaveValue(initialTrack)
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
 
   await selector.selectOption(nextTrack)
@@ -1416,99 +1443,54 @@ test('test_FEAT0007_REQ41_FEAT0003_REQ113_REQ42_footer_docks_music_without_losin
   await page.getByRole('button', { name: 'Pausar música' }).click()
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(true)
 
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-  await expect(dock).not.toHaveClass(/music-dock--footer/)
+  await page.getByRole('link', { name: 'Jugar', exact: true }).click()
   await expect(dock).toHaveCSS('position', 'fixed')
   await expect(selector).toHaveValue(nextTrack)
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(true)
   await page.getByRole('button', { name: 'Reproducir música' }).click()
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
 
-  await footer.scrollIntoViewIfNeeded()
-  await expect(dock).toHaveClass(/music-dock--footer/)
+  await page.locator('.header-help').click()
+  await expect(page.locator('.help-view')).toBeVisible()
+  await expect(dock).toHaveCSS('position', 'fixed')
+  await expect(selector).toHaveValue(nextTrack)
   await expect(page.getByRole('link', { name: 'CC BY 4.0', exact: true })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/')
-  await expect(page.locator('.music-attribution')).not.toContainText('http://creativecommons.org')
-  const typography = await footer.evaluate((element) => ({
-    identity: getComputedStyle(element.querySelector('.footer-identity p')!).fontSize,
-    links: getComputedStyle(element.querySelector('.footer-links a')!).fontSize,
-    attribution: getComputedStyle(element.querySelector('.music-attribution')!).fontSize,
-    bottom: getComputedStyle(element.querySelector('.footer-bottom')!).fontSize,
-  }))
-  expect(typography).toEqual({ identity: '14px', links: '14px', attribution: '10px', bottom: '13px' })
-  await page.screenshot({ path: 'test-results/FEAT-0011-footer-desktop.png' })
+  await expect(page.locator('.help-card__attribution')).toContainText('Kevin MacLeod')
+  await expect(page.locator('.help-card__attribution')).not.toContainText('http://creativecommons.org')
+
+  await page.locator('.help-back').click()
+  await page.locator('.hub-card--create').click()
+  await expect(selector).toHaveValue(nextTrack)
+  await expect(dock).toHaveCSS('position', 'fixed')
+  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
+  await page.screenshot({ path: 'test-results/FEAT-0011-floating-music-desktop.png' })
 })
 
 for (const width of [390, 320]) {
-  test(`test_FEAT0007_REQ42_REQ43_FEAT0003_REQ113_mobile_footer_${width}_has_readable_text_touch_targets_and_no_overflow`, async ({ page }) => {
+  test(`test_FEAT0007_REQ42_REQ43_FEAT0003_REQ113_FEAT0011_REQ23_mobile_floating_music_${width}_stays_readable_without_overflow`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 700 })
     await page.goto('./')
-    const footer = page.locator('.site-footer')
     const dock = page.locator('.music-dock')
-    await footer.scrollIntoViewIfNeeded()
-    await expect(dock).toHaveClass(/music-dock--footer/)
-    await expect(dock).toHaveCSS('position', 'static')
-
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-    const geometry = await footer.evaluate((element) => {
-      const music = element.querySelector('.footer-music') as HTMLElement
-      const musicRect = music.getBoundingClientRect()
-      const musicStyle = getComputedStyle(music)
-      const contentLeft = musicRect.left + parseFloat(musicStyle.paddingLeft)
-      const contentRight = musicRect.right - parseFloat(musicStyle.paddingRight)
-      const heading = element.querySelector('.footer-music__heading') as HTMLElement
-      const headingRect = heading.getBoundingClientRect()
-      const attributionRect = element.querySelector('.music-attribution')!.getBoundingClientRect()
-      const dockRect = element.querySelector('.music-dock')!.getBoundingClientRect()
-      const slotRect = element.querySelector('.footer-music__controls')!.getBoundingClientRect()
-      const bottomRect = element.querySelector('.footer-bottom')!.getBoundingClientRect()
-      const about = element.querySelector('.footer-about') as HTMLElement
-      const aboutBreak = about.querySelector('.footer-mobile-break')
-      const brStyle = aboutBreak ? getComputedStyle(aboutBreak) : null
-      const rangeTop = (node: Node | null) => {
-        if (!node) return 0
-        const range = document.createRange()
-        range.selectNodeContents(node)
-        return range.getBoundingClientRect().top
-      }
-      const undersized = [...element.querySelectorAll<HTMLElement>('a, button, select')]
-        .filter((control) => !control.closest('.music-attribution') && !control.closest('.footer-about'))
-        .map((control) => ({ label: control.textContent?.trim() || control.getAttribute('aria-label'), height: control.getBoundingClientRect().height }))
-        .filter((control) => control.height < 43.5)
-      const aboutLinks = [...about.querySelectorAll<HTMLElement>('a')].map((link) => getComputedStyle(link).minHeight)
-      return {
-        dockInsideSlot: dockRect.left >= slotRect.left && dockRect.right <= slotRect.right && dockRect.top >= slotRect.top && dockRect.bottom <= slotRect.bottom + 1,
-        clearsBottom: slotRect.bottom <= bottomRect.top,
-        footerWidth: element.getBoundingClientRect().width,
-        undersized,
-        headingFillsRow: Math.abs(headingRect.left - contentLeft) <= 1 && Math.abs(headingRect.right - contentRight) <= 1,
-        attributionWide: attributionRect.width > headingRect.width * 0.6,
-        controlsFullRow: Math.abs(slotRect.left - contentLeft) <= 1 && Math.abs(slotRect.right - contentRight) <= 1,
-        stackedRows: slotRect.top >= headingRect.bottom - 1 && headingRect.bottom <= slotRect.top + 1,
-        aboutBreakVisible: Boolean(brStyle && brStyle.display !== 'none'),
-        breaksAfterBruno: rangeTop(aboutBreak?.nextSibling ?? null) > rangeTop(aboutBreak?.previousSibling ?? null) + 2,
-        aboutLinks,
-      }
-    })
-    expect(geometry.dockInsideSlot).toBe(true)
-    expect(geometry.clearsBottom).toBe(true)
-    expect(geometry.footerWidth).toBeLessThanOrEqual(width)
-    expect(geometry.undersized).toEqual([])
-    expect(geometry.headingFillsRow).toBe(true)
-    expect(geometry.attributionWide).toBe(true)
-    expect(geometry.controlsFullRow).toBe(true)
-    expect(geometry.stackedRows).toBe(true)
-    expect(geometry.aboutBreakVisible).toBe(true)
-    expect(geometry.breaksAfterBruno).toBe(true)
-    expect(geometry.aboutLinks).toEqual(['0px', '0px'])
-    await expect(footer.locator('.footer-identity p')).toHaveCSS('font-size', '14px')
-    await expect(footer.locator('.footer-links a').first()).toHaveCSS('font-size', '14px')
-    await expect(footer.locator('.music-attribution')).toHaveCSS('font-size', '10px')
-    await expect(footer.locator('.footer-bottom')).toHaveCSS('font-size', '13px')
-    await page.screenshot({ path: `test-results/FEAT-0011-footer-mobile-${width}.png` })
-
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-    await expect(dock).not.toHaveClass(/music-dock--footer/)
     await expect(dock).toHaveCSS('position', 'fixed')
+    const box = await dock.boundingBox()
+    expect(box).not.toBeNull()
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.y).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(width === 390 ? 844 : 700)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await expect(dock.locator('select')).toBeVisible()
+    await expect(dock.locator('button')).toBeVisible()
+    const controlHeight = await dock.locator('button').evaluate((element) => element.getBoundingClientRect().height)
+    expect(controlHeight).toBeGreaterThanOrEqual(32)
+    await page.screenshot({ path: `test-results/FEAT-0011-floating-music-mobile-${width}.png` })
+
+    await page.goto('./#/juegos')
+    await expect(page.locator('.hub-view')).toBeVisible()
+    const hubBox = await page.locator('.music-dock').boundingBox()
+    expect(hubBox).not.toBeNull()
+    expect(hubBox!.x + hubBox!.width).toBeLessThanOrEqual(width)
+    expect(hubBox!.y + hubBox!.height).toBeLessThanOrEqual(width === 390 ? 844 : 700)
   })
 }
 
@@ -1526,37 +1508,36 @@ for (const width of [1440, 390, 320]) {
     await page.goto('./')
     const marks = page.locator('.brand__mark')
     const cameras = page.locator('.brand-camera')
-    await expect(marks).toHaveCount(2)
-    await expect(cameras).toHaveCount(2)
+    await expect(marks).toHaveCount(1)
+    await expect(cameras).toHaveCount(1)
     await expect(page.locator('.brand__mark > span')).toHaveCount(0)
 
-    for (const camera of await cameras.all()) {
-      await expect(camera).toBeVisible()
-      await expect(camera).toHaveAttribute('viewBox', '0 0 128 128')
-      await expect(camera.locator(':scope > circle')).toHaveCount(0)
-      await expect(camera.locator('circle')).toHaveCount(5)
-      await expect(camera.locator('rect')).toHaveCount(2)
-      await expect(camera.locator('path')).toHaveAttribute('d', 'M 32 46 C 36 16, 76 12, 98 30 C 103 34, 102 41, 95 43 C 88 45, 81 40, 74 39 C 59 37, 46 42, 32 46 Z')
-    }
-    const artwork = await cameras.evaluateAll((elements) => elements.map((element) => element.innerHTML))
-    expect(artwork[0]).toBe(artwork[1])
+    const camera = cameras.first()
+    await expect(camera).toBeVisible()
+    await expect(camera).toHaveAttribute('viewBox', '0 0 128 128')
+    await expect(camera.locator(':scope > circle')).toHaveCount(0)
+    await expect(camera.locator('circle')).toHaveCount(5)
+    await expect(camera.locator('rect')).toHaveCount(2)
+    await expect(camera.locator('path')).toHaveAttribute('d', 'M 32 46 C 36 16, 76 12, 98 30 C 103 34, 102 41, 95 43 C 88 45, 81 40, 74 39 C 59 37, 46 42, 32 46 Z')
     const dimensions = await marks.evaluateAll((elements) => elements.map((element) => ({
       width: getComputedStyle(element).width,
       height: getComputedStyle(element).height,
     })))
-    expect(dimensions).toEqual([{ width: '39px', height: '39px' }, { width: '39px', height: '39px' }])
+    expect(dimensions).toEqual([{ width: '39px', height: '39px' }])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 
     await page.locator('.site-header').screenshot({ path: `test-results/FEAT-0012-brand-header-${width}.png` })
-    await page.locator('.site-footer').scrollIntoViewIfNeeded()
-    await page.screenshot({ path: `test-results/FEAT-0012-brand-footer-${width}.png` })
+    await page.goto('./#/crear')
+    await expect(page.locator('.app-header .brand__mark')).toHaveCount(1)
+    await expect(page.locator('.brand-camera')).toHaveCount(1)
+    await page.screenshot({ path: `test-results/FEAT-0012-brand-game-${width}.png` })
   })
 }
 
 test('test_FEAT0008_REQ11_REQ12_REQ13_desktop_creation_form_is_compact_and_complete', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('./')
-  const panel = page.locator('#mode-panel-create')
+  await page.goto('./#/crear')
+  const panel = page.locator('.create-page')
   await expect(panel.getByText('Primero, la escena del crimen')).toHaveCount(0)
   await expect(panel.getByText('Imprescindible')).toHaveCount(0)
   await expect(panel.locator('.photo-slot__caption, .photo-slot--during')).toHaveCount(0)
@@ -1568,7 +1549,7 @@ test('test_FEAT0008_REQ11_REQ12_REQ13_desktop_creation_form_is_compact_and_compl
   await expect(emptySlots.nth(1).locator('strong')).toHaveText('02 el gran desastre')
   await expect(emptySlots.locator('.drop-zone__icon svg.lucide-image-plus')).toHaveCount(2)
 
-  await scrollElementToTop(page, '.studio-section')
+  await scrollElementToTop(page, '.studio-content')
   const firstStep = await page.evaluate(() => {
     const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
     const panel = rect('.studio-panel--photos')
@@ -1632,7 +1613,7 @@ test('test_FEAT0008_REQ11_REQ12_REQ13_desktop_creation_form_is_compact_and_compl
   expect(Math.abs(alignment.action.left - alignment.card.left)).toBeLessThanOrEqual(1)
   expect(Math.abs(alignment.action.width - alignment.card.width)).toBeLessThanOrEqual(1)
 
-  await scrollElementToTop(page, '.studio-section')
+  await scrollElementToTop(page, '.studio-content')
   const secondStep = await page.evaluate(() => {
     const panel = document.querySelector('.studio-panel--settings')!.getBoundingClientRect()
     const action = document.querySelector('.scene-column > .button')!.getBoundingClientRect()
@@ -1648,16 +1629,18 @@ for (const [width, height] of [[390, 844], [360, 800]] as const) {
   test(`test_FEAT0008_REQ21_REQ22_mobile_home_${width}_fits_header_to_red_strip_with_flags_and_clear_visual`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('./')
-    const mobileLanguage = page.locator('.mobile-language')
+    const mobileLanguage = page.locator('.language-flags')
     await expect(mobileLanguage).toBeVisible()
     await expect(mobileLanguage.locator('button')).toHaveCount(2)
-    await expect(mobileLanguage.locator('svg')).toHaveCount(0)
     await expect(mobileLanguage.getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('button', { name: /Abrir menú|Close menu/ })).toHaveCount(0)
     const languageBox = await mobileLanguage.boundingBox()
+    const helpBox = await page.locator('.header-help').boundingBox()
     expect(languageBox).not.toBeNull()
-    expect(languageBox!.x + languageBox!.width).toBeGreaterThan(width - 32)
-    expect(languageBox!.x + languageBox!.width).toBeLessThanOrEqual(width)
+    expect(helpBox).not.toBeNull()
+    expect(helpBox!.x).toBeGreaterThanOrEqual(languageBox!.x + languageBox!.width)
+    expect(helpBox!.x + helpBox!.width).toBeGreaterThan(width - 32)
+    expect(helpBox!.x + helpBox!.width).toBeLessThanOrEqual(width)
 
     const metrics = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
@@ -1680,7 +1663,7 @@ for (const [width, height] of [[390, 844], [360, 800]] as const) {
     expect(metrics.overlaps).toBe(false)
     expect(metrics.visual.width).toBeLessThanOrEqual(310)
     expect(metrics.visual.height).toBeLessThanOrEqual(270)
-    expect(metrics.actions).toHaveLength(2)
+    expect(metrics.actions).toHaveLength(1)
     for (const action of metrics.actions) {
       expect(action.left).toBeGreaterThanOrEqual(0)
       expect(action.right).toBeLessThanOrEqual(width)
@@ -1692,18 +1675,18 @@ for (const [width, height] of [[390, 844], [360, 800]] as const) {
 }
 
 for (const [width, height] of [[390, 844], [360, 800]] as const) {
-  test(`test_FEAT0008_REQ31_REQ32_mobile_creation_${width}_fits_with_privacy_and_centered_inspiration`, async ({ page }) => {
+  test(`test_FEAT0008_REQ31_REQ32_mobile_creation_${width}_fits_with_privacy_without_overflow`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    await page.goto('./')
-    await page.locator('.hero__actions').getByRole('link', { name: 'Crea tu vídeo', exact: true }).click()
-    const createPanel = page.locator('#mode-panel-create')
+    await page.goto('./#/crear')
+    const createPanel = page.locator('.create-page')
+    await expect(createPanel.locator('.game-page__heading h1')).toBeVisible()
     await createPanel.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()
     await expect(createPanel.locator('.drop-zone__preview')).toHaveCount(2)
-    await scrollElementToTop(page, '.studio-section')
+    await scrollElementToTop(page, '.studio-content')
 
     const geometry = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-      const section = rect('.studio-section')
+      const section = rect('.studio-content')
       const shell = document.querySelector('.studio-shell') as HTMLElement
       const privacy = rect('.privacy-note')
       const action = rect('.studio-panel--photos .panel-footer .button')
@@ -1735,25 +1718,7 @@ for (const [width, height] of [[390, 844], [360, 800]] as const) {
     expect(await countTextLines(createPanel.locator('.privacy-note span'))).toBeLessThanOrEqual(2)
     expect(await countTextLines(createPanel.locator('.photo-help'))).toBeLessThanOrEqual(3)
     await expect(createPanel.locator('.photo-help')).toContainText('Gemini')
-
-    const inspiration = page.locator('.inspiration-cta')
-    await inspiration.scrollIntoViewIfNeeded()
-    await page.waitForTimeout(180)
-    await expect(inspiration.locator('p')).toBeVisible()
-    expect(await countTextLines(inspiration.locator('p'))).toBeLessThanOrEqual(2)
-    const action = inspiration.getByRole('link', { name: 'Juega con los elfos' })
-    await expect(action).toBeVisible()
-    const centering = await inspiration.evaluate((element) => {
-      const container = element.getBoundingClientRect()
-      const button = element.querySelector('.button')!.getBoundingClientRect()
-      return {
-        containerCenter: (container.left + container.right) / 2,
-        buttonCenter: (button.left + button.right) / 2,
-        buttonWidth: button.width,
-      }
-    })
-    expect(Math.abs(centering.containerCenter - centering.buttonCenter)).toBeLessThanOrEqual(1.5)
-    expect(centering.buttonWidth).toBeGreaterThan(200)
+    await expect(page.locator('.game-footer')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   })
 }
@@ -1955,7 +1920,7 @@ test('test_FEAT0008_REQ51_320px_home_creation_and_sandbox_remain_usable_without_
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('./')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
-  const language = await page.locator('.mobile-language').boundingBox()
+  const language = await page.locator('.language-flags').boundingBox()
   expect(language).not.toBeNull()
   expect(language!.x).toBeGreaterThanOrEqual(0)
   expect(language!.x + language!.width).toBeLessThanOrEqual(320)
@@ -1966,15 +1931,15 @@ test('test_FEAT0008_REQ51_320px_home_creation_and_sandbox_remain_usable_without_
     expect(box!.x + box!.width).toBeLessThanOrEqual(320)
   }
 
-  await page.locator('.hero__actions').getByRole('link', { name: 'Crea tu vídeo', exact: true }).click()
-  const create = page.locator('#mode-panel-create')
+  await page.goto('./#/crear')
+  const create = page.locator('.create-page')
   await create.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()
   await expect(create.locator('.drop-zone__preview')).toHaveCount(2)
-  await scrollElementToTop(page, '.studio-section')
+  await scrollElementToTop(page, '.studio-content')
   const createFit = await page.evaluate(() => {
     const shell = document.querySelector('.studio-shell') as HTMLElement
-    const panel = document.querySelector('#mode-panel-create .studio-panel--photos') as HTMLElement
-    const heading = document.querySelector('#mode-panel-create .panel-heading h3') as HTMLElement
+    const panel = document.querySelector('.create-page .studio-panel--photos') as HTMLElement
+    const heading = document.querySelector('.create-page .panel-heading h3') as HTMLElement
     return {
       shellScrollWidth: shell.scrollWidth,
       shellClientWidth: shell.clientWidth,
@@ -2041,27 +2006,21 @@ test('test_FEAT0008_REQ51_320px_home_creation_and_sandbox_remain_usable_without_
   await expect(panel.getByRole('button', { name: 'Pausar la imagen', exact: true })).toBeVisible()
 })
 
-test('test_FEAT0008_REQ25_REQ26_FEAT0007_REQ22_REQ31_REQ23_REQ24_FEAT0001_REQ18_desktop_landing_how_study_and_inspiration', async ({ page }) => {
+test('test_FEAT0008_REQ25_REQ26_FEAT0007_REQ22_REQ31_FEAT0011_REQ21_REQ31_REQ61_desktop_landing_hub_help_and_create_privacy', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('./')
 
   const typeScale = await page.evaluate(() => ({
-    nav: getComputedStyle(document.querySelector('.site-nav a')!).fontSize,
     eyebrow: getComputedStyle(document.querySelector('.hero-eyebrow')!).fontSize,
     strip: getComputedStyle(document.querySelector('.magic-strip')!).fontSize,
-    stripLink: getComputedStyle(document.querySelector('.magic-strip')!).fontSize,
     magicStrong: getComputedStyle(document.querySelector('.magic-note strong')!).fontSize,
     magicSmall: getComputedStyle(document.querySelector('.magic-note small')!).fontSize,
-    sectionEyebrow: getComputedStyle(document.querySelector('.how-section .eyebrow')!).fontSize,
   }))
   expect(typeScale).toEqual({
-    nav: '16px',
     eyebrow: '12px',
     strip: '12px',
-    stripLink: '12px',
     magicStrong: '14px',
     magicSmall: '12px',
-    sectionEyebrow: '12px',
   })
 
   const flags = page.locator('.site-header .language-flags')
@@ -2073,116 +2032,43 @@ test('test_FEAT0008_REQ25_REQ26_FEAT0007_REQ22_REQ31_REQ23_REQ24_FEAT0001_REQ18_
     return Math.abs((header.top + header.bottom) / 2 - (group.top + group.bottom) / 2)
   })
   expect(flagCentering).toBeLessThanOrEqual(1.5)
+  await expect(page.locator('.how-section, .inspiration-section, .study-section, .site-footer')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Jugar', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true)
 
-  const how = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll<HTMLElement>('.how-flow__card')]
-    const arrows = [...document.querySelectorAll<SVGElement>('.how-flow__arrow')].map((arrow) => arrow.getBoundingClientRect())
-    const rects = cards.map((card) => card.getBoundingClientRect())
-    const layout = cards.map((card) => {
-      const icon = card.querySelector('.how-card__icon')!.getBoundingClientRect()
-      const title = card.querySelector('strong')!.getBoundingClientRect()
-      const desc = card.querySelector('p')!.getBoundingClientRect()
-      return { iconRight: icon.right, titleLeft: title.left, titleTop: title.top, descTop: desc.top }
-    })
-    const arrowsOutside = arrows.every((arrow) => rects.every((card) => (
-      arrow.right <= card.left + 1 || arrow.left >= card.right - 1 || arrow.bottom <= card.top + 1 || arrow.top >= card.bottom - 1
-    )))
-    return {
-      rowAligned: rects.every((rect) => Math.abs(rect.top - rects[0].top) <= 1 && rect.width > 200),
-      increasing: rects[0].right < rects[1].left && rects[1].right < rects[2].left,
-      iconsLeft: layout.every((item) => item.iconRight <= item.titleLeft + 0.5 && item.titleTop < item.descTop),
-      arrowsOutside,
-      arrowsBetween: arrows.length === 2 && arrows[0].left > rects[0].right && arrows[0].right < rects[1].left,
-      photoIcon: !!cards[0].querySelector('.how-card__icon svg.lucide-image'),
-      firstWhiteSpace: getComputedStyle(cards[0].querySelector('p')!).whiteSpace,
-      firstText: cards[0].querySelector('p')!.textContent,
-      thirdText: cards[2].querySelector('p')!.textContent,
-    }
-  })
-  expect(how).toEqual({
-    rowAligned: true,
-    increasing: true,
-    iconsLeft: true,
-    arrowsOutside: true,
-    arrowsBetween: true,
-    photoIcon: true,
-    firstWhiteSpace: 'pre-line',
-    firstText: '¡Todo queda en tu navegador!\nNo se envía nada a ningún servidor.',
-    thirdText: 'Baja tu vídeo y compártelo con quién quieras.',
-  })
-
-  const inspiration = await page.evaluate(() => {
-    const section = document.querySelector('.inspiration-section')!
-    const cards = [...section.querySelectorAll<HTMLElement>('.inspiration-card')]
-    const images = cards.map((card) => card.querySelector('.inspiration-card__image')!.getBoundingClientRect())
-    const text = section.querySelector('.inspiration-cta p')!
-    const cta = section.querySelector('.inspiration-cta .button') as HTMLElement
+  await page.getByRole('link', { name: 'Jugar', exact: true }).click()
+  const hub = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll<HTMLElement>('.hub-card')].map((card) => card.getBoundingClientRect())
     return {
       count: cards.length,
-      rowAligned: images.every((image) => Math.abs(image.top - images[0].top) <= 1),
-      vertical: images.every((image) => image.height > image.width),
-      titles: cards.map((card) => card.querySelector('h3')?.textContent?.trim()),
-      compositions: cards.map((card) => ({
-        elves: card.querySelectorAll('.inspiration-elf').length,
-        props: card.querySelectorAll('.inspiration-prop').length,
-        text: card.querySelector('.inspiration-card__text')?.textContent?.trim() ?? '',
-      })),
-      oldBadges: section.querySelectorAll('.mini-rec, .case-pill').length,
-      casesText: /\bCASO\b|\bREC\b/.test(section.textContent ?? ''),
-      ctaHeight: cta.getBoundingClientRect().height,
-      ctaFont: getComputedStyle(cta).fontSize,
-      ctaWeight: getComputedStyle(cta).fontWeight,
-      descLines: Math.round(text.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(text).lineHeight)),
+      active: document.querySelectorAll('.hub-card--active').length,
+      soon: document.querySelectorAll('.hub-card--soon').length,
+      inside: cards.every((card) => card.left >= 0 && card.right <= window.innerWidth + 1 && card.top >= 0 && card.bottom <= window.innerHeight + 1),
+      fits: document.documentElement.scrollHeight <= window.innerHeight + 1,
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
     }
   })
-  expect(inspiration.count).toBe(3)
-  expect(inspiration.rowAligned).toBe(true)
-  expect(inspiration.vertical).toBe(true)
-  expect(inspiration.titles.every((title) => !!title)).toBe(true)
-  expect(inspiration.compositions.map((item) => item.elves)).toEqual([1, 1, 1])
-  expect(inspiration.compositions.map((item) => item.props)).toEqual([0, 1, 0])
-  expect(inspiration.compositions.every((item) => item.text.length > 5)).toBe(true)
-  expect(inspiration.oldBadges).toBe(0)
-  expect(inspiration.casesText).toBe(false)
-  expect(inspiration.ctaHeight).toBeGreaterThanOrEqual(50)
-  expect(inspiration.ctaFont).toBe('15px')
-  expect(Number(inspiration.ctaWeight)).toBeGreaterThanOrEqual(700)
-  expect(inspiration.descLines).toBeLessThanOrEqual(2)
+  expect(hub).toEqual({ count: 5, active: 2, soon: 3, inside: true, fits: true, overflowX: 0 })
+  await expect(page.locator('.hub-card--create')).toContainText('Crea tu vídeo')
+  await expect(page.locator('.hub-card--snap')).toContainText('Elfo Snap')
+  await expect(page.locator('.hub-card--soon').first()).toContainText('Próximamente')
+  await expect(page.locator('.hub-card--soon').first()).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.locator('.hub-card--soon a, .hub-card--soon button')).toHaveCount(0)
 
-  const inspirationTitle = page.locator('.inspiration-section .section-heading h2')
-  expect(await countTextLines(inspirationTitle)).toBe(1)
+  await page.locator('.header-help').click()
+  const helpView = page.locator('.help-view')
+  await expect(helpView).toBeVisible()
+  await expect(helpView).toContainText('Nada sale de tu dispositivo')
+  await expect(helpView).toContainText('No se envían a ningún servidor')
+  await expect(helpView).toContainText('Kevin MacLeod (incompetech.com)')
+  await expect(helpView).toContainText('CC BY 4.0')
+  expect(await helpView.evaluate((element) => getComputedStyle(element.parentElement!).overflowY)).toBe('auto')
+  await page.locator('.help-back').click()
+  await expect(page.locator('.hub-view')).toBeVisible()
 
-  const footer = await page.evaluate(() => {
-    const footerMusic = document.querySelector('.footer-music') as HTMLElement
-    const icon = footerMusic.querySelector('.footer-music__icon') as HTMLElement
-    const attribution = footerMusic.querySelector('.music-attribution') as HTMLElement
-    const bottom = document.querySelector('.footer-bottom') as HTMLElement
-    const socials = [...document.querySelectorAll<HTMLAnchorElement>('.footer-socials a')]
-    return {
-      headingText: footerMusic.querySelector('.footer-music__heading')!.textContent ?? '',
-      attributionFont: getComputedStyle(attribution).fontSize,
-      iconRadius: getComputedStyle(icon).borderRadius,
-      dockRadius: Number.parseFloat(getComputedStyle(footerMusic).borderTopLeftRadius),
-      dockHeight: footerMusic.getBoundingClientRect().height,
-      bottomPaddingTop: getComputedStyle(bottom).paddingTop,
-      bottomBorderTop: getComputedStyle(bottom).borderTopWidth,
-      socials: socials.map((link) => link.href),
-      community: [...document.querySelectorAll<HTMLAnchorElement>('.community-actions a')].map((link) => link.href),
-      tiktok: [...document.querySelectorAll<HTMLAnchorElement>('a')].filter((link) => /tiktok/i.test(link.href)).length,
-    }
-  })
-  expect(footer.headingText).not.toContain('Música Navideña')
-  expect(footer.attributionFont).toBe('10px')
-  expect(footer.iconRadius).toBe('50%')
-  expect(footer.dockRadius).toBeGreaterThanOrEqual(footer.dockHeight / 2)
-  expect(footer.bottomPaddingTop).toBe('0px')
-  expect(footer.bottomBorderTop).toBe('0px')
-  expect(footer.socials).toEqual(['https://www.instagram.com/elfocam.ig/'])
-  expect(footer.community).toEqual(['https://www.instagram.com/elfocam.ig/'])
-  expect(footer.tiktok).toBe(0)
-
-  await page.locator('.hero__actions').getByRole('link', { name: 'Crea tu vídeo', exact: true }).click()
-  const panel = page.locator('#mode-panel-create')
+  await page.locator('.hub-card--create').click()
+  const panel = page.locator('.create-page')
   const help = panel.locator('.photo-help')
   await expect(help.locator('svg.lucide-lightbulb')).toHaveCount(1)
   await expect(help).toContainText('¿Te falta la foto ordenada? Pide a Gemini que te la genere con la misma posición.')
@@ -2206,18 +2092,18 @@ test('test_FEAT0008_REQ25_REQ26_FEAT0007_REQ22_REQ31_REQ23_REQ24_FEAT0001_REQ18_
 
 test('test_FEAT0008_REQ35_REQ14_FEAT0004_REQ35_REQ46_REQ47_FEAT0005_REQ23_desktop_play_layout_help_and_mobile_landing_spacing', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('./')
-  await page.locator('.hero__actions').getByRole('link', { name: 'Solo quiero jugar', exact: true }).click()
-  const panel = page.locator('#mode-panel-play')
+  await page.goto('./#/snap')
+  const panel = page.locator('.snap-page')
   await expect(panel).toBeVisible()
   await expect(panel.locator('.sandbox-stage .canvas-loading')).toHaveCount(0)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
-  await expect.poll(() => panel.locator('.sandbox-studio').evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-2)
-  await expect.poll(() => panel.locator('.sandbox-studio').evaluate((element) => element.getBoundingClientRect().top)).toBeLessThanOrEqual(2)
-  const titleTop = await panel.locator('.sandbox-topbar__title h3').evaluate((element) => element.getBoundingClientRect().top)
-  expect(titleTop).toBeGreaterThanOrEqual(-2)
-  expect(titleTop).toBeLessThanOrEqual(140)
+  await expect(page.locator('.app-header__game-title strong')).toHaveText('Elfo Snap')
+  const headerBottom = await page.locator('.app-header').evaluate((element) => element.getBoundingClientRect().bottom)
+  await expect.poll(() => panel.locator('.sandbox-studio').evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(headerBottom - 1)
+  await expect.poll(() => panel.locator('.sandbox-studio').evaluate((element) => element.getBoundingClientRect().top)).toBeLessThanOrEqual(headerBottom + 16)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true)
+  expect(await panel.evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThanOrEqual(900 + 1)
   await expect(panel.locator('.sandbox-topbar__title .panel-kicker')).toHaveCount(0)
+  await expect(panel.locator('.sandbox-topbar__title')).toBeHidden()
 
   const gameLayout = await panel.evaluate((element) => {
     const rect = (target: Element) => {
@@ -2326,14 +2212,14 @@ test('test_FEAT0008_REQ35_REQ14_FEAT0004_REQ35_REQ46_REQ47_FEAT0005_REQ23_deskto
   expect(eraserHeight).toBeLessThanOrEqual(54)
   expect(Math.abs(eraserHeight - gameLayout.diceHeight)).toBeLessThanOrEqual(0.5)
 
-  const sandboxTitle = panel.locator('.sandbox-topbar__title h3')
-  await expect(sandboxTitle).toHaveText('Juega y crea capturas')
+  const gameTitle = page.locator('.app-header__game-title strong')
+  await expect(gameTitle).toHaveText('Elfo Snap')
   await expect(panel.getByText(/MODO JUEGO|MODO CAPTURA/)).toHaveCount(0)
   await panel.getByRole('button', { name: 'Pausar la imagen', exact: true }).click()
-  await expect(sandboxTitle).toHaveText('Juega y crea capturas')
+  await expect(gameTitle).toHaveText('Elfo Snap')
   await expect(panel.getByText(/MODO JUEGO|MODO CAPTURA/)).toHaveCount(0)
   await panel.getByRole('button', { name: 'Volver al juego', exact: true }).click()
-  await expect(sandboxTitle).toHaveText('Juega y crea capturas')
+  await expect(gameTitle).toHaveText('Elfo Snap')
 
   await panel.getByRole('button', { name: 'Ayuda del juego', exact: true }).click()
   const help = panel.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Cómo se juega' }) })
@@ -2346,49 +2232,33 @@ test('test_FEAT0008_REQ35_REQ14_FEAT0004_REQ35_REQ46_REQ47_FEAT0005_REQ23_deskto
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./')
   const mobile = await page.evaluate(() => {
-    const styles = (selector: string) => getComputedStyle(document.querySelector(selector)!)
-    const hero = styles('.hero')
-    const actions = styles('.hero__actions')
-    const trust = styles('.hero__trust')
-    const note = styles('.magic-note')
-    const strip = styles('.magic-strip')
-    const howHeading = styles('.how-section .section-heading h2')
-    const flags = document.querySelector('.site-header .language-flags')!.getBoundingClientRect()
     const header = document.querySelector('.site-header')!.getBoundingClientRect()
-    const free = [...document.querySelectorAll('.hero__trust > span')].at(-1)!.getBoundingClientRect()
-    const howHelp = document.querySelector('.hero__help')!.getBoundingClientRect()
+    const flags = document.querySelector('.site-header .language-flags')!.getBoundingClientRect()
+    const help = document.querySelector('.site-header .header-help')!.getBoundingClientRect()
+    const play = document.querySelector('.landing-play')!.getBoundingClientRect()
+    const visual = document.querySelector('.hero__visual')!.getBoundingClientRect()
     return {
-      heroPadding: [hero.paddingTop, hero.paddingRight, hero.paddingBottom, hero.paddingLeft],
-      actionsMarginBottom: actions.marginBottom,
-      trustMarginTop: trust.marginTop,
-      noteBottom: note.bottom,
-      noteLeft: note.left,
-      stripMinHeight: strip.minHeight,
-      stripMargin: strip.margin,
-      stripRadius: strip.borderTopLeftRadius,
-      howHeadingSize: howHeading.fontSize,
       flagsCentered: Math.abs((header.top + header.bottom) / 2 - (flags.top + flags.bottom) / 2),
-      helpRightOfFree: howHelp.left >= free.right - 1,
-      helpSameRow: Math.abs(howHelp.top - free.top) <= 8,
+      helpRightOfFlags: help.left >= flags.right - 1 && help.right <= window.innerWidth,
+      playVisible: play.top >= 0 && play.bottom <= window.innerHeight && play.left >= 0 && play.right <= window.innerWidth,
+      visualVisible: visual.width > 0 && visual.height > 0 && visual.left >= 0 && visual.right <= window.innerWidth,
+      fits: document.documentElement.scrollHeight <= window.innerHeight + 1,
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
     }
   })
-  expect(mobile.heroPadding).toEqual(['26px', '18px', '36px', '18px'])
-  expect(mobile.actionsMarginBottom).toBe('20px')
-  expect(mobile.trustMarginTop).toBe('25px')
-  expect(mobile.noteBottom).toBe('-5px')
-  expect(mobile.noteLeft).toBe('-15px')
-  expect(mobile.stripMinHeight).toBe('68px')
-  expect(mobile.stripMargin).toBe('0px')
-  expect(mobile.stripRadius).toBe('0px')
-  expect(mobile.howHeadingSize).toBe('28px')
   expect(mobile.flagsCentered).toBeLessThanOrEqual(1.5)
-  expect(mobile.helpRightOfFree).toBe(true)
-  expect(mobile.helpSameRow).toBe(true)
+  expect(mobile.helpRightOfFlags).toBe(true)
+  expect(mobile.playVisible).toBe(true)
+  expect(mobile.visualVisible).toBe(true)
+  expect(mobile.fits).toBe(true)
   expect(mobile.overflowX).toBeLessThanOrEqual(0)
 
-  await page.locator('.hero__actions').getByRole('link', { name: 'Crea tu vídeo', exact: true }).click()
-  const createPanel = page.locator('#mode-panel-create')
+  await page.getByRole('link', { name: 'Jugar', exact: true }).click()
+  await expect(page.locator('.hub-view')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  await page.locator('.hub-card--create').click()
+  const createPanel = page.locator('.create-page')
   await expect(createPanel.locator('.photo-help__break')).toHaveCSS('display', 'inline')
   await expect(createPanel.locator('.creation-mode')).toHaveCount(0)
   await createPanel.getByRole('button', { name: 'Probar con fotos de ejemplo' }).click()

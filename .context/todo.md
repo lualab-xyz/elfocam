@@ -15,3 +15,5 @@
 - El WebM exportado por el sandbox no aplica el parche de duración de `webmDuration`.
 - `standardSummaryDesc` y `totalSummaryDesc` en `src/i18n.ts` mencionan «alrededor de 22/45 acciones» mientras los modos generan 75/105 acciones.
 - `sandboxExportUrl` en `src/i18n.ts` está fijado a `elfocam.lualab.xyz` en lugar de derivarse de `VITE_APP_URL`.
+
+- Conflicto de specs detectado al validar FEAT-0011: FEAT-0001:REQ-2.1 exige dos pestañas con estado independiente y FEAT-0011:REQ-1.1 usa vistas exclusivas que desmontan componentes. Decidir si se deprecia REQ-2.1 o se conserva estado entre vistas.

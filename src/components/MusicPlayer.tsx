@@ -15,6 +15,8 @@ interface MusicPlayerProps {
   track: MusicSelection
   rate: 1 | 1.5
   silent?: boolean
+  floating?: boolean
+  concealed?: boolean
   onTrackChange: (track: MusicSelection) => void
   onPlayingChange?: (playing: boolean) => void
   language: Language
@@ -23,7 +25,7 @@ interface MusicPlayerProps {
 type MusicError = 'autoplay' | 'start' | 'load' | null
 
 export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(function MusicPlayer(
-  { track, rate, silent = false, onTrackChange, onPlayingChange, language },
+  { track, rate, silent = false, floating = false, concealed = false, onTrackChange, onPlayingChange, language },
   ref,
 ) {
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -119,6 +121,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
   useEffect(() => () => audioRef.current?.pause(), [])
 
   useEffect(() => {
+    if (floating) return
     const footer = document.querySelector('.site-footer')
     const slot = document.querySelector<HTMLElement>('.footer-music__controls')
     if (!footer || !slot) return
@@ -127,7 +130,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
     })
     observer.observe(footer)
     return () => observer.disconnect()
-  }, [])
+  }, [floating])
 
   const changeTrack = (next: MusicSelection) => {
     const audio = audioRef.current
@@ -159,9 +162,10 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
     onPlayingChange?.(playing)
   }, [playing, onPlayingChange])
 
+  const activeFooterSlot = floating ? null : footerSlot
   const controls = (
     <>
-      <div className={`music-dock${footerSlot ? ' music-dock--footer' : ''}`}>
+      <div className={`music-dock${activeFooterSlot ? ' music-dock--footer' : ''}${floating ? ' music-dock--floating' : ''}`}>
         <label className="music-player__select">
           <Music2 size={17} aria-hidden="true" />
           <span className="sr-only">{copy.musicSelectLabel}</span>
@@ -182,7 +186,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
         </button>
       </div>
       {error && (
-        <p className={`music-player__error${footerSlot ? ' music-player__error--footer' : ''}`} role="alert">
+        <p className={`music-player__error${activeFooterSlot ? ' music-player__error--footer' : ''}${floating ? ' music-player__error--floating' : ''}`} role="alert">
           {error === 'autoplay' ? copy.musicErrorAutoplay : error === 'start' ? copy.musicErrorStart : copy.musicErrorLoad}
         </p>
       )}
@@ -209,7 +213,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
           if (track !== 'none') setError('load')
         }}
       />
-      {footerSlot ? createPortal(controls, footerSlot) : controls}
+      {!concealed && (floating ? controls : activeFooterSlot ? createPortal(controls, activeFooterSlot) : controls)}
     </section>
   )
 })
