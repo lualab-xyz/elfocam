@@ -192,6 +192,7 @@ export class SandboxEngine {
   private readonly context: CanvasRenderingContext2D
   private readonly sprites: SceneSprites
   private background: HTMLImageElement | HTMLVideoElement | null
+  private backgroundMirror = false
   private language: Language
   private width = SCENE_WIDTH
   private height = SCENE_HEIGHT
@@ -237,8 +238,9 @@ export class SandboxEngine {
     this.frame = requestAnimationFrame(this.loop)
   }
 
-  setBackground(background: HTMLImageElement | HTMLVideoElement | null) {
+  setBackground(background: HTMLImageElement | HTMLVideoElement | null, options: { mirror?: boolean } = {}) {
     this.background = background
+    this.backgroundMirror = options.mirror ?? false
     this.draw()
   }
 
@@ -799,7 +801,7 @@ export class SandboxEngine {
 
   private renderScene(context: CanvasRenderingContext2D) {
     if (this.background) {
-      drawCoverImage(context, this.background, this.width, this.height)
+      drawCoverImage(context, this.background, this.width, this.height, { mirror: this.backgroundMirror })
     } else {
       const gradient = context.createLinearGradient(0, 0, this.width, this.height)
       gradient.addColorStop(0, '#16251f')

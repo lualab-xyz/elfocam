@@ -17,3 +17,4 @@
 - `sandboxExportUrl` en `src/i18n.ts` está fijado a `elfocam.lualab.xyz` en lugar de derivarse de `VITE_APP_URL`.
 
 - Conflicto de specs detectado al validar FEAT-0011: FEAT-0001:REQ-2.1 exige dos pestañas con estado independiente y FEAT-0011:REQ-1.1 usa vistas exclusivas que desmontan componentes. Decidir si se deprecia REQ-2.1 o se conserva estado entre vistas.
+- Inestabilidad ocasional de la suite Playwright completa: crashes aislados de Chromium (`Target crashed`/`Page crashed`) y una condición de carrera en `tests/studio.spec.ts` al leer `.hub-card` justo después de pulsar «Jugar»; las reejecuciones aisladas pasan. Endurecer la espera de render del hub y revisar recursos del entorno de pruebas.

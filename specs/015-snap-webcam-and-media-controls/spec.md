@@ -12,7 +12,7 @@ Elfo Snap incorpora un fondo de webcam en directo con conmutación entre cámara
 
 - **FEAT-0015:REQ-1.1** — Elfo Snap muestra un botón de webcam en la barra superior, junto a «Usar una foto», con icono y nombre accesible localizado. Al entrar en la vista la webcam está apagada y no se solicita permiso de cámara hasta que el usuario pulsa el botón.
 - **FEAT-0015:REQ-1.2** — Con una única cámara disponible, cada pulsación alterna entre encender esa cámara y apagarla. Con varias cámaras, cada pulsación avanza a la siguiente cámara y, tras la última, vuelve al estado apagado; desde apagado se enciende siempre la primera cámara. El botón indica si está apagada o qué cámara está activa mediante su etiqueta accesible y su estado visual.
-- **FEAT-0015:REQ-1.3** — Con permiso concedido, la imagen de la cámara se dibuja en directo como fondo de la escena, en su orientación original y cubriendo el lienzo sin deformarse. Cambiar de cámara sustituye la fuente activa. Al apagar la webcam se liberan las pistas de cámara y se restaura el fondo que estuviera seleccionado antes de encenderla.
+- ~~**FEAT-0015:REQ-1.3** — Con permiso concedido, la imagen de la cámara se dibuja en directo como fondo de la escena, en su orientación original y cubriendo el lienzo sin deformarse. Cambiar de cámara sustituye la fuente activa. Al apagar la webcam se liberan las pistas de cámara y se restaura el fondo que estuviera seleccionado antes de encenderla.~~ La orientación original se sustituye por el espejo automático de la cámara frontal: véase **FEAT-0016:REQ-3.1**.
 - **FEAT-0015:REQ-1.4** — Elegir una foto de fondo, confirmar un reinicio de escena que sustituya el fondo o salir de la vista Elfo Snap apaga la webcam y libera sus pistas. La foto elegida se mantiene como fondo al apagar la webcam y las acciones ya colocadas no se pierden.
 - **FEAT-0015:REQ-1.5** — Si no hay cámara, `navigator.mediaDevices` no está disponible o el permiso se deniega o falla, la webcam permanece apagada, se conserva el fondo actual y se muestra un aviso localizado y accesible. Un nuevo intento vuelve a solicitar la cámara y limpia el aviso anterior.
 - **FEAT-0015:REQ-1.6** — El fondo de webcam forma parte de la composición exportada en PNG y clips de vídeo, respeta el filtro de color y el resto de capas de la escena. Ningún fotograma se sube ni se persiste, y las pistas de cámara se detienen al apagar, reiniciar, salir o desmontar la vista.
@@ -45,7 +45,7 @@ Elfo Snap incorpora un fondo de webcam en directo con conmutación entre cámara
 
 ## Fuera de alcance
 
-- No añade espejo, recorte, rotación ni controles de encuadre de la webcam.
+- ~~No añade espejo, recorte, rotación ni controles de encuadre de la webcam.~~ El espejo automático de cámara frontal queda diferido a **FEAT-0016:REQ-3.1**; FEAT-0015 no añade recorte, rotación ni controles de encuadre.
 - No ofrece un desplegable con la lista de cámaras ni de micrófonos: la webcam se recorre con el botón de alternancia.
 - No graba ni procesa micrófono fuera de la grabación de clips de vídeo; el PNG no lleva audio.
 - No añade canciones nuevas, editor de audio ni velocidad manual fuera de Elfo Snap.

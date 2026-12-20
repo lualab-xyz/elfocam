@@ -85,20 +85,24 @@ export function drawCoverImage(
   image: CanvasImageSource,
   width: number,
   height: number,
-  options: { zoom?: number; offsetX?: number; offsetY?: number } = {},
+  options: { zoom?: number; offsetX?: number; offsetY?: number; mirror?: boolean } = {},
 ) {
   const { width: sourceWidth, height: sourceHeight } = sourceDimensions(image)
   if (!sourceWidth || !sourceHeight) return
   const scale = Math.max(width / sourceWidth, height / sourceHeight) * (options.zoom ?? 1)
   const drawWidth = sourceWidth * scale
   const drawHeight = sourceHeight * scale
-  context.drawImage(
-    image,
-    (width - drawWidth) / 2 + (options.offsetX ?? 0),
-    (height - drawHeight) / 2 + (options.offsetY ?? 0),
-    drawWidth,
-    drawHeight,
-  )
+  const x = (width - drawWidth) / 2 + (options.offsetX ?? 0)
+  const y = (height - drawHeight) / 2 + (options.offsetY ?? 0)
+  if (options.mirror) {
+    context.save()
+    context.translate(width, 0)
+    context.scale(-1, 1)
+    context.drawImage(image, x, y, drawWidth, drawHeight)
+    context.restore()
+    return
+  }
+  context.drawImage(image, x, y, drawWidth, drawHeight)
 }
 
 export function drawSmokePuff(

@@ -32,6 +32,7 @@ import { CLOSEUP_LAUGH_INDEX, loadImage } from '../lib/sceneAssets'
 import { SandboxEngine, getActiveEffectAudios } from '../lib/sandboxEngine'
 import type { SandboxActorHit } from '../lib/sandboxEngine'
 import { startSandboxAudioCapture, stopSandboxAudioCapture } from '../lib/sandboxAudio'
+import { isFrontFacingCameraTrack } from '../lib/webcamOrientation'
 import { resolveTool, sameTool } from '../lib/actions'
 import type {
   ActionPoint,
@@ -520,7 +521,9 @@ export function SandboxStudio({
     setWebcamIndex(resolvedIndex)
     setWebcamCount(total)
     setBackgroundLabel('webcam')
-    engineRef.current?.setBackground(video)
+    engineRef.current?.setBackground(video, {
+      mirror: isFrontFacingCameraTrack(stream.getVideoTracks()[0]),
+    })
   }
 
   const handleWebcamClick = () => {

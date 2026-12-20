@@ -149,6 +149,17 @@ function App() {
               >
                 <CircleHelp size={20} />
               </a>
+              {view === 'help' && (
+                <button
+                  className="header-back-mobile"
+                  type="button"
+                  onClick={goBackFromHelp}
+                  aria-label={copy.helpBack}
+                  title={copy.helpBack}
+                >
+                  <ArrowLeft size={20} />
+                </button>
+              )}
             </div>
           </>
         )}

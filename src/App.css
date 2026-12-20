@@ -1807,7 +1807,8 @@
   box-shadow: 0 0 0 2px rgba(208, 239, 145, .2);
 }
 .app-header .language-flags button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-.header-help {
+.header-help,
+.header-back-mobile {
   display: grid;
   place-items: center;
   width: 40px;
@@ -1819,9 +1820,12 @@
   text-decoration: none;
   transition: background .15s, color .15s, border-color .15s;
 }
-.header-help:hover { color: var(--lime); border-color: rgba(208, 239, 145, .6); }
+.header-back-mobile { display: none; padding: 0; }
+.header-help:hover,
+.header-back-mobile:hover { color: var(--lime); border-color: rgba(208, 239, 145, .6); }
 .header-help.is-current { color: var(--forest); background: var(--lime); border-color: var(--lime); }
-.header-help:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.header-help:focus-visible,
+.header-back-mobile:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 
 .app-main { flex: 1 1 auto; min-width: 0; min-height: 0; outline: none; }
 .app-header--game { gap: 14px; }
@@ -2039,7 +2043,7 @@
 @media (max-width: 680px) {
   .app-header { gap: 10px; padding-inline: 14px; }
   .app-header .language-flags { gap: 6px; }
-  .app-header .language-flags button, .header-help, .game-back { width: 36px; height: 36px; }
+  .app-header .language-flags button, .header-help, .header-back-mobile, .game-back { width: 36px; height: 36px; }
   .app-header .language-flags button { font-size: 19px; }
   .app-header__game-title strong { font-size: 16px; }
   .view--landing .hero { padding: 16px 18px 14px; }
@@ -2058,8 +2062,10 @@
   .hub-card__cta { font-size: 11.5px; }
   .hub-card--soon .hub-card__desc { display: none; }
   .hub-card--soon { min-height: 78px; }
+  .view--help .header-help { display: none; }
+  .view--help .header-back-mobile { display: grid; }
   .help-view { padding: 12px 14px 82px; }
-  .help-back { margin-bottom: 12px; padding: 6px 10px; font-size: 11px; }
+  .help-back { display: none; }
   .help-heading { margin-bottom: 14px; }
   .help-heading h1 { font-size: 28px; letter-spacing: -1.2px; }
   .help-heading p { font-size: 12.5px; }
