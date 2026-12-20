@@ -57,6 +57,6 @@ ElfoCam deja de ser una web con scroll y se organiza como un hub de minijuegos c
 ## Fuera de alcance
 
 - No incluye autenticación, cuentas, backend, publicidad activa ni analítica.
-- No implementa juegos nuevos ni la futura mejora de webcam de Elfo Snap; cada uno tendrá su spec independiente.
+- No implementa juegos nuevos ni la mejora de webcam y controles multimedia ampliados de Elfo Snap, que se especifican en FEAT-0015; cada juego o ampliación tendrá su spec independiente.
 - No guarda todavía fotos ni partidas completas en almacenamiento local; solo quedan preparadas las preferencias actuales.
 - No fusiona la rama feature con `dev` o `main` sin confirmación explícita.
