@@ -10,3 +10,4 @@ Versión actual de ElfoCam integrada en `main` y publicada como beta:
 
 ## Integraciones
 - **2026-12-20 — FEAT-0011 Minigame hub:** integración en `dev` y `main` del hub de minijuegos, vistas exclusivas a pantalla completa, landing reducida, ayuda y adaptación responsive; 85/85 pruebas Playwright, lint y build verdes.
+- **2026-12-21 — FEAT-0015 y FEAT-0016 Elfo Snap:** integración en `dev` de webcam con espejo frontal, micrófono, controles multimedia, popups centrados, topbar móvil compacta, icono de música silenciada, copia generalizada de minijuegos y botón de volver en ayuda móvil; 22/22 pruebas de FEAT-0015, 7/7 de regresión fullscreen, lint y build verdes.
