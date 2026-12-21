@@ -11,5 +11,6 @@ Especificación: [spec.md](./spec.md)
 - [x] T7 Alinear specs afectadas (FEAT-0003, FEAT-0004 y FEAT-0011) y contexto de tarea — refs FEAT-0015:REQ-1.1–5.2
 - [x] T8 Centrar los popups de música y filtro en el viewport en escritorio y móvil — refs FEAT-0015:REQ-5.3
 - [x] T9 Mantener en una sola fila los controles de la topbar de Elfo Snap en pantalla completa móvil con tamaño compacto — refs FEAT-0015:REQ-5.4
+- [x] T10 Mostrar `volume-off` en el botón de música cuando no hay música activa y `music-2` cuando suena — refs FEAT-0015:REQ-3.5
 
-Verificación: `npm run lint` (0 errores, 2 avisos preexistentes), `npm run build` (OK), Playwright `tests/feat0015.spec.ts` (21/21 verdes) y `tests/studio.spec.ts -g fullscreen` (7/7 verdes) — 2026-12-21.
+Verificación: `npm run lint` (0 errores, 2 avisos preexistentes), `npm run build` (OK), Playwright `tests/feat0015.spec.ts` (22/22 verdes) y `tests/studio.spec.ts -g fullscreen` (7/7 verdes) — 2026-12-21.

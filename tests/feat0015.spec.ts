@@ -427,6 +427,29 @@ test('test_FEAT0015_REQ31_REQ32_REQ33_REQ34_music_popup_controls_track_speed_mut
   await expect(dialog.getByLabel('Canción navideña')).toHaveValue(nextTrack)
 })
 
+test('test_FEAT0015_REQ35_music_button_swaps_to_volume_off_when_music_is_muted', async ({ page }) => {
+  const panel = await openSnap(page)
+  const audio = page.locator('.music-player__audio')
+  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused)).toBe(false)
+  const musicButton = panel.locator('.palette-button--music')
+  await expect(musicButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(musicButton.locator('svg.lucide-music-2')).toHaveCount(1)
+  await expect(musicButton.locator('svg.lucide-volume-off')).toHaveCount(0)
+
+  await musicButton.click()
+  const dialog = panel.getByRole('dialog', { name: 'Música' })
+  const useMusic = dialog.getByLabel('Usar música', { exact: true })
+  await useMusic.uncheck()
+  await expect(musicButton).toHaveAttribute('aria-pressed', 'false')
+  await expect(musicButton.locator('svg.lucide-volume-off')).toHaveCount(1)
+  await expect(musicButton.locator('svg.lucide-music-2')).toHaveCount(0)
+
+  await useMusic.check()
+  await expect(musicButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(musicButton.locator('svg.lucide-music-2')).toHaveCount(1)
+  await expect(musicButton.locator('svg.lucide-volume-off')).toHaveCount(0)
+})
+
 test('test_FEAT0015_REQ41_REQ42_REQ43_REQ44_REQ45_filter_popup_checkbox_sliders_hue_indicator_and_selection', async ({ page }) => {
   const panel = await openSnap(page)
   const canvas = panel.locator('.sandbox-canvas')

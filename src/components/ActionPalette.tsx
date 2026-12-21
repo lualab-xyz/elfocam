@@ -13,6 +13,7 @@ import {
   Sparkles,
   Type,
   Venus,
+  VolumeOff,
 } from 'lucide-react'
 import { getCopy } from '../i18n'
 import { assetUrl } from '../lib/assets'
@@ -237,7 +238,7 @@ export function ActionPalette({
               title={musicLabel}
               onClick={onToggleMusic}
             >
-              <Music2 size={20} />
+              {musicPlaying ? <Music2 size={20} /> : <VolumeOff size={20} />}
             </button>
           )}
         </div>

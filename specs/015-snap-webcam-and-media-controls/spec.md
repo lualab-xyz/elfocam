@@ -29,6 +29,7 @@ Elfo Snap incorpora un fondo de webcam en directo con conmutación entre cámara
 - **FEAT-0015:REQ-3.2** — El popup ofrece un selector con las tres canciones locales existentes, sin opción «Sin música», y actualiza la misma pista compartida por el resto de vistas y el vídeo. Mientras «Usar música» está desmarcado, el selector y la velocidad están deshabilitados y conservan el valor elegido.
 - **FEAT-0015:REQ-3.3** — El popup ofrece tres velocidades: Normal (1×), 1,5× y 2×. La velocidad manual afecta solo a Elfo Snap, con 1,5× como valor inicial al entrar en la vista, y se conserva mientras la aplicación sigue abierta. Fuera de Elfo Snap se mantiene la velocidad automática definida en FEAT-0003.
 - **FEAT-0015:REQ-3.4** — Los popups de música y filtro son excluyentes: abrir uno cierra el otro. Cada popup se cierra al pulsar de nuevo su botón, al pulsar fuera o con Escape, y mantiene sus cambios al cerrarse y reabrirse.
+- **FEAT-0015:REQ-3.5** — El botón de música de la paleta muestra el icono `volume-off` cuando no hay música reproduciéndose y `music-2` cuando hay música activa, conservando su nombre accesible, su estado `aria-pressed` y el resto de su comportamiento.
 
 ### 4. Popup de filtro de color
 
