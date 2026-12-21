@@ -1770,7 +1770,7 @@
 
 /* ===== FEAT-0011: minigame hub and full-screen views ===== */
 .view-shell { min-height: 100vh; min-height: 100dvh; }
-.view--landing, .view--hub, .view--snap, .view--help {
+.view--landing, .view--hub, .view--snap, .view--musical, .view--help {
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -1892,6 +1892,7 @@
 .hub-card--active:hover { transform: translateY(-3px); border-color: var(--forest-light); box-shadow: 0 14px 30px rgba(35, 55, 38, .14); }
 .hub-card--create { background: linear-gradient(145deg, #fffdf7 0%, #eef4df 100%); }
 .hub-card--snap { background: linear-gradient(145deg, #fffdf7 0%, #f8e8df 100%); }
+.hub-card--musical { background: linear-gradient(145deg, #fffdf7 0%, #fdf0d5 100%); }
 .hub-card__icon {
   display: grid;
   place-items: center;
@@ -1903,6 +1904,7 @@
   border-radius: 12px;
 }
 .hub-card--snap .hub-card__icon { color: #8f3e31; background: #f4c4b4; }
+.hub-card--musical .hub-card__icon { color: #7f1d1d; background: #f7d58b; }
 .hub-card__badge {
   position: absolute;
   top: 14px;
@@ -1983,6 +1985,7 @@
 
 /* Elfo Snap view: game fills the screen, palette scrolls internally when needed */
 .app-main--snap { display: flex; min-height: 0; overflow: hidden; }
+.app-main--musical { display: flex; min-height: 0; overflow: hidden; }
 .snap-page { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; padding: 10px 14px 12px; }
 .snap-page .sandbox-studio {
   display: flex;
@@ -2388,4 +2391,514 @@
   .snap-page .sandbox-studio.is-fullscreen .sandbox-format { flex: 0 0 44px; height: 27px; }
   .snap-page .sandbox-format button,
   .snap-page .sandbox-studio.is-fullscreen .sandbox-format button { height: 23px; }
+}
+
+
+/* ===== FEAT-0017: Elfo Musical ===== */
+.musical-page {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  padding: clamp(8px, 1.6dvh, 16px) clamp(10px, 2vw, 24px);
+  color: #fef3c7;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(250, 204, 21, .18), transparent 38%),
+    radial-gradient(circle at 88% 8%, rgba(239, 68, 68, .16), transparent 36%),
+    radial-gradient(circle at 50% 110%, rgba(34, 197, 94, .16), transparent 45%),
+    linear-gradient(160deg, #1b2947 0%, #0b1226 60%, #111c33 100%);
+  overflow: hidden;
+  isolation: isolate;
+}
+.musical-page::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, .7) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(253, 230, 138, .55) 0 1px, transparent 1.5px);
+  background-position: 0 0, 42px 58px;
+  background-size: 96px 84px, 124px 108px;
+  opacity: .35;
+  content: '';
+  pointer-events: none;
+}
+.musical-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: clamp(4px, 1dvh, 10px);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.musical-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 5px 8px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(253, 230, 138, .24);
+  border-radius: 13px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+.musical-modes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.musical-mode {
+  min-height: 32px;
+  padding: 5px 10px;
+  color: #f8f1df;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.musical-mode:hover { background: rgba(255, 255, 255, .14); }
+.musical-mode.is-active {
+  color: #4a1d0d;
+  background: linear-gradient(180deg, #fde68a 0%, #facc15 100%);
+  border-color: #fef08a;
+  box-shadow: 0 2px 8px rgba(250, 204, 21, .3), inset 0 0 0 1px rgba(255, 255, 255, .35);
+}
+.musical-mode:focus-visible,
+.musical-action:focus-visible,
+.musical-song select:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+.musical-song {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+}
+.musical-song__label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.musical-song select {
+  width: clamp(120px, 18vw, 190px);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  color: #2a1a0c;
+  background: #fffdf7;
+  border: 1px solid #d9c59d;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.musical-free-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  color: #bbf7d0;
+  background: rgba(134, 239, 172, .14);
+  border: 1px solid rgba(134, 239, 172, .42);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.musical-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.musical-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  color: #f8f1df;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.musical-action:hover:not(:disabled) { color: #fef08a; border-color: rgba(253, 230, 138, .65); background: rgba(255, 255, 255, .14); }
+.musical-action:disabled { opacity: .42; cursor: not-allowed; }
+.musical-action--restart:not(:disabled) { color: #4a1d0d; background: linear-gradient(180deg, #fde68a, #f5c95c); border-color: #fef08a; }
+.musical-action--restart:hover:not(:disabled) { color: #3b160a; background: #fef08a; }
+.musical-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 20px;
+}
+.musical-feedback {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #fef3c7;
+  font-size: clamp(11px, 1.3vw, 13px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.musical-progress {
+  flex: 0 0 auto;
+  color: #bbf7d0;
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 1.1vw, 11px);
+  font-weight: 700;
+  letter-spacing: .2px;
+  white-space: nowrap;
+}
+.musical-stage {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.musical-piano {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1280px;
+  height: 100%;
+  max-height: 540px;
+  min-height: 0;
+  background: #3b1609;
+  border: 3px solid #2b1007;
+  border-radius: 15px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, .42), 0 0 0 1px rgba(253, 230, 138, .15);
+  overflow: hidden;
+}
+.musical-piano__top {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  height: clamp(46px, 12.5dvh, 62px);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 56px),
+    linear-gradient(180deg, #8a3416 0%, #5b1f0d 58%, #3c1408 100%);
+  border-bottom: 4px solid #2b1007;
+  overflow: hidden;
+}
+.musical-piano__wood {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 18px, rgba(255, 255, 255, .07) 18px 36px);
+  pointer-events: none;
+}
+.musical-garland {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 1;
+  pointer-events: none;
+}
+.musical-garland::before {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  left: 0;
+  height: 8px;
+  border-top: 1px solid rgba(253, 230, 138, .38);
+  border-radius: 50%;
+  content: '';
+}
+.musical-garland span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f87171;
+  box-shadow: 0 0 7px rgba(248, 113, 113, .85);
+  animation: musical-light 1.8s ease-in-out infinite alternate;
+}
+.musical-garland span:nth-child(3n + 2) { background: #facc15; box-shadow: 0 0 7px rgba(250, 204, 21, .9); }
+.musical-garland span:nth-child(3n + 3) { background: #4ade80; box-shadow: 0 0 7px rgba(74, 222, 128, .85); }
+.musical-garland span:nth-child(4n + 4) { background: #60a5fa; box-shadow: 0 0 7px rgba(96, 165, 250, .85); }
+.musical-elf {
+  position: absolute;
+  bottom: 0;
+  left: clamp(10px, 2vw, 20px);
+  z-index: 2;
+  height: 96%;
+  width: auto;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+.musical-elf--normal { animation: musical-elf-idle 3.6s ease-in-out infinite; }
+.musical-elf--playing { animation: musical-elf-sway .45s ease-in-out infinite alternate; }
+.musical-elf--error { animation: musical-elf-error .3s ease-in-out 2; }
+.musical-elf--success { animation: musical-elf-cheer .52s ease-in-out 3; }
+.musical-piano__ornament {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+  margin: 0 18px 8px auto;
+  color: #fde68a;
+  font-size: 18px;
+  font-weight: 900;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+.musical-keys {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 0 2px;
+  background: #2b1007;
+}
+.musical-key {
+  appearance: none;
+  font: inherit;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.musical-key:focus-visible {
+  z-index: 6;
+  outline: 3px solid #38bdf8;
+  outline-offset: -3px;
+}
+.musical-key--white {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(2px, .8dvh, 7px);
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 clamp(5px, 1.4dvh, 11px);
+  color: #5b3a1e;
+  background: linear-gradient(180deg, #fffdf7 0%, #f7eedb 70%, #e8d6b1 100%);
+  border: 0;
+  border-left: 1px solid rgba(91, 58, 30, .28);
+  border-bottom: 4px solid #c7a66c;
+  border-radius: 0 0 7px 7px;
+  transition: background .08s, transform .08s, box-shadow .08s, border-color .08s;
+}
+.musical-key--white:first-child { border-left: 0; }
+.musical-key--white:hover { background: linear-gradient(180deg, #fffefb 0%, #fbf4e4 70%, #efdfbd 100%); }
+.musical-key__name {
+  font-size: clamp(7px, .82vw, 11px);
+  font-weight: 800;
+  letter-spacing: -.2px;
+  line-height: 1;
+  pointer-events: none;
+}
+.musical-key__marker {
+  min-height: 1em;
+  font-size: clamp(8px, 1vw, 12px);
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+.musical-key--black {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 62%;
+  padding: 0 0 5px;
+  color: #fef3c7;
+  background: linear-gradient(180deg, #273244 0%, #0c111c 78%, #111827 100%);
+  border: 1px solid #020617;
+  border-top: 0;
+  border-radius: 0 0 5px 5px;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, .48);
+  transform: translateX(-50%);
+  transition: background .08s, transform .08s, box-shadow .08s;
+}
+.musical-key--black:hover { background: linear-gradient(180deg, #344258 0%, #111827 78%, #182235 100%); }
+.musical-key--black .musical-key__marker { font-size: clamp(6px, .8vw, 10px); }
+
+.musical-key--white.is-hint {
+  background: linear-gradient(180deg, #fffdf7 0%, #fef3c7 100%);
+  box-shadow: inset 0 0 0 2px #f59e0b;
+}
+.musical-key--black.is-hint {
+  background: linear-gradient(180deg, #4a2607 0%, #1c0a03 100%);
+  box-shadow: inset 0 0 0 2px #fbbf24, 0 3px 5px rgba(0, 0, 0, .48);
+}
+.musical-key--white.is-next {
+  color: #14532d;
+  background: linear-gradient(180deg, #f0fdf4 0%, #bbf7d0 100%);
+  box-shadow: inset 0 0 0 3px #16a34a, 0 0 10px rgba(74, 222, 128, .55);
+}
+.musical-key--black.is-next {
+  background: linear-gradient(180deg, #166534 0%, #052e16 100%);
+  box-shadow: inset 0 0 0 3px #4ade80, 0 0 10px rgba(74, 222, 128, .6);
+}
+.musical-key--white.is-playing,
+.musical-key--white.is-pressed {
+  background: linear-gradient(180deg, #fef9c3 0%, #facc15 100%);
+  border-bottom-width: 2px;
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, .22), 0 0 12px rgba(250, 204, 21, .65);
+  transform: translateY(2px);
+}
+.musical-key--black.is-playing,
+.musical-key--black.is-pressed {
+  background: linear-gradient(180deg, #facc15 0%, #b45309 100%);
+  box-shadow: inset 0 0 0 2px #fef08a, 0 0 10px rgba(250, 204, 21, .7);
+  transform: translateX(-50%) translateY(2px);
+}
+.musical-key--white.is-error {
+  color: #7f1d1d;
+  background: linear-gradient(180deg, #fee2e2 0%, #fca5a5 100%);
+  box-shadow: inset 0 0 0 3px #b91c1c, 0 0 10px rgba(248, 113, 113, .55);
+  animation: musical-key-shake .22s ease-in-out 1;
+}
+.musical-key--black.is-error {
+  background: linear-gradient(180deg, #b91c1c 0%, #450a0a 100%);
+  box-shadow: inset 0 0 0 3px #fca5a5, 0 0 10px rgba(248, 113, 113, .6);
+  animation: musical-key-shake .22s ease-in-out 1;
+}
+.musical-key--white.is-correct {
+  color: #14532d;
+  background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+  box-shadow: inset 0 0 0 3px #15803d;
+}
+.musical-key--black.is-correct {
+  background: linear-gradient(180deg, #16a34a 0%, #052e16 100%);
+  box-shadow: inset 0 0 0 3px #86efac;
+}
+
+.musical-rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: #fef3c7;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(250, 204, 21, .18), transparent 45%),
+    #0b1226;
+}
+.musical-rotate__icon {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin-bottom: 4px;
+  color: #fde68a;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(253, 230, 138, .35);
+  border-radius: 22px;
+  animation: musical-phone-turn 2.4s ease-in-out infinite;
+}
+.musical-rotate strong { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
+.musical-rotate p { max-width: 280px; margin: 0; color: #d6d3c4; font-size: 13px; line-height: 1.45; }
+
+@keyframes musical-light {
+  from { opacity: .5; transform: scale(.82); }
+  to { opacity: 1; transform: scale(1.12); }
+}
+@keyframes musical-elf-idle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-2deg); }
+}
+@keyframes musical-elf-sway {
+  from { transform: rotate(-4deg) translateY(0); }
+  to { transform: rotate(4deg) translateY(-2px); }
+}
+@keyframes musical-elf-error {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  30% { transform: translateX(-4px) rotate(-4deg); }
+  65% { transform: translateX(4px) rotate(4deg); }
+}
+@keyframes musical-elf-cheer {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-6px) scale(1.05); }
+}
+@keyframes musical-key-shake {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(1px) translateX(-1px); }
+  70% { transform: translateY(1px) translateX(1px); }
+}
+@keyframes musical-phone-turn {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(90deg); }
+}
+
+@media (max-width: 760px), (max-height: 430px) {
+  .musical-page { padding: 6px 10px 8px; }
+  .musical-toolbar { gap: 6px; padding: 4px 6px; border-radius: 11px; }
+  .musical-mode { min-height: 30px; padding: 4px 7px; font-size: 11px; }
+  .musical-song { gap: 4px; }
+  .musical-song__label,
+  .musical-btn__label { display: none; }
+  .musical-song select { width: clamp(104px, 22vw, 150px); min-height: 30px; padding: 3px 6px; font-size: 11px; }
+  .musical-free-badge { padding: 5px 8px; font-size: 10px; }
+  .musical-actions { gap: 4px; }
+  .musical-action { width: 32px; height: 32px; min-height: 32px; padding: 0; }
+  .musical-status { gap: 8px; min-height: 18px; }
+  .musical-feedback { font-size: 10.5px; }
+  .musical-progress { font-size: 9.5px; }
+  .musical-piano__ornament { display: none; }
+  .musical-key__name { font-size: clamp(7px, 1.3vw, 10px); }
+}
+
+@media (max-width: 430px) and (orientation: landscape) {
+  .musical-mode { padding: 4px 6px; font-size: 10px; }
+  .musical-toolbar { gap: 4px; }
+  .musical-song select { width: 96px; }
+  .musical-free-badge { font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .musical-garland span,
+  .musical-elf,
+  .musical-rotate__icon,
+  .musical-key.is-error { animation: none !important; }
+  .musical-key { transition: none !important; }
 }

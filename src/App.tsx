@@ -7,6 +7,7 @@ import {
   Gamepad2,
   LockKeyhole,
   Music2,
+  Piano,
   ShieldCheck,
   Smartphone,
   Snowflake,
@@ -17,6 +18,7 @@ import {
 import './App.css'
 import { BrandCamera } from './components/BrandCamera'
 import { CreateStudio } from './components/CreateStudio'
+import { MusicalGame } from './components/MusicalGame'
 import { MusicPlayer } from './components/MusicPlayer'
 import type { MusicPlayerHandle } from './components/MusicPlayer'
 import { SandboxStudio } from './components/SandboxStudio'
@@ -26,13 +28,14 @@ import { assetUrl } from './lib/assets'
 import { REPOSITORY_URL } from './types'
 import type { Language, MusicRate, MusicSelection } from './types'
 
-type AppView = 'landing' | 'hub' | 'create' | 'snap' | 'help'
+type AppView = 'landing' | 'hub' | 'create' | 'snap' | 'musical' | 'help'
 
 const ROUTES: Record<AppView, string> = {
   landing: '#/',
   hub: '#/juegos',
   create: '#/crear',
   snap: '#/snap',
+  musical: '#/musical',
   help: '#/ayuda',
 }
 
@@ -41,6 +44,7 @@ function viewFromHash(hash: string): AppView {
   if (clean === 'juegos') return 'hub'
   if (clean === 'crear') return 'create'
   if (clean === 'snap') return 'snap'
+  if (clean === 'musical') return 'musical'
   if (clean === 'ayuda') return 'help'
   return 'landing'
 }
@@ -68,8 +72,9 @@ function App() {
   const copy = getCopy(language)
   const musicRate: MusicRate = view === 'snap' ? snapMusicRate : (view === 'create' && musicStep === 2 ? 1.5 : 1)
   const musicSilent = view === 'create' && musicStep === 3
-  const musicConcealed = view === 'snap'
-  const isGameView = view === 'create' || view === 'snap'
+  const musicConcealed = view === 'snap' || view === 'musical'
+  const musicBlocked = view === 'musical'
+  const isGameView = view === 'create' || view === 'snap' || view === 'musical'
 
   useEffect(() => {
     const sync = () => setView(viewFromHash(window.location.hash))
@@ -118,7 +123,9 @@ function App() {
 
   const gameTitle = view === 'create'
     ? { kicker: copy.createPageKicker, title: copy.createPageTitle }
-    : { kicker: copy.snapPageKicker, title: copy.snapPageTitle }
+    : view === 'snap'
+      ? { kicker: copy.snapPageKicker, title: copy.snapPageTitle }
+      : { kicker: copy.musicalPageKicker, title: copy.musicalPageTitle }
 
   return (
     <div className={`app-shell view-shell view--${view}`}>
@@ -243,9 +250,16 @@ function App() {
                 <span className="hub-card__desc">{copy.hubSnapDesc}</span>
                 <span className="hub-card__cta"><Sparkles size={16} /> {copy.landingPlayCta}</span>
               </a>
-              {[0, 1, 2].map((slot) => (
+              <a className="hub-card hub-card--active hub-card--musical" href={ROUTES.musical} onClick={navigate('musical')} aria-label={copy.hubPlayLabel(copy.hubMusicalTitle)}>
+                <span className="hub-card__icon"><Piano size={26} /></span>
+                <span className="hub-card__badge">{copy.hubAvailable}</span>
+                <strong>{copy.hubMusicalTitle}</strong>
+                <span className="hub-card__desc">{copy.hubMusicalDesc}</span>
+                <span className="hub-card__cta"><Music2 size={16} /> {copy.landingPlayCta}</span>
+              </a>
+              {[0, 1].map((slot) => (
                 <div className="hub-card hub-card--soon" key={slot} aria-disabled="true">
-                  <span className="hub-card__icon">{slot === 0 ? <Snowflake size={24} /> : slot === 1 ? <Star size={24} /> : <WandSparkles size={24} />}</span>
+                  <span className="hub-card__icon">{slot === 0 ? <Snowflake size={24} /> : <Star size={24} />}</span>
                   <span className="hub-card__badge hub-card__badge--soon">{copy.hubComingSoon}</span>
                   <strong>{copy.hubComingSoon}</strong>
                   <span className="hub-card__desc">{copy.hubComingSoonDesc}</span>
@@ -294,6 +308,10 @@ function App() {
               musicPlayerRef={musicPlayerRef}
             />
           </section>
+        )}
+
+        {view === 'musical' && (
+          <MusicalGame language={language} />
         )}
 
         {view === 'help' && (
@@ -366,6 +384,7 @@ function App() {
         silent={musicSilent}
         floating
         concealed={musicConcealed}
+        blocked={musicBlocked}
         onTrackChange={setMusicTrack}
         onPlayingChange={setMusicPlaying}
       />

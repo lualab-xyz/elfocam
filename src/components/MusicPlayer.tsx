@@ -19,6 +19,7 @@ interface MusicPlayerProps {
   silent?: boolean
   floating?: boolean
   concealed?: boolean
+  blocked?: boolean
   onTrackChange: (track: MusicSelection) => void
   onPlayingChange?: (playing: boolean) => void
   language: Language
@@ -27,7 +28,7 @@ interface MusicPlayerProps {
 type MusicError = 'autoplay' | 'start' | 'load' | null
 
 export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(function MusicPlayer(
-  { track, rate, silent = false, floating = false, concealed = false, onTrackChange, onPlayingChange, language },
+  { track, rate, silent = false, floating = false, concealed = false, blocked = false, onTrackChange, onPlayingChange, language },
   ref,
 ) {
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -36,6 +37,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
   const autoplayPendingRef = useRef(false)
   const initialAutoplayRef = useRef(true)
   const silentRef = useRef(silent)
+  const blockedRef = useRef(blocked)
   const wasPlayingBeforeSilentRef = useRef(false)
   const [playing, setIsPlaying] = useState(false)
   const [error, setError] = useState<MusicError>(null)
@@ -51,7 +53,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
 
   const attemptPlayback = useCallback(async (restart = false) => {
     const audio = audioRef.current
-    if (!audio || track === 'none' || silentRef.current) return
+    if (!audio || track === 'none' || silentRef.current || blockedRef.current) return
     if (restart) audio.currentTime = 0
     audio.playbackRate = rate
     audio.defaultPlaybackRate = rate
@@ -60,6 +62,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
       await audio.play()
       autoplayPendingRef.current = false
     } catch (playbackError) {
+      if (blockedRef.current) return
       autoplayPendingRef.current = true
       setIsPlaying(false)
       setError(playbackError instanceof DOMException && playbackError.name === 'NotAllowedError'
@@ -74,6 +77,16 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
     audio.playbackRate = rate
     audio.defaultPlaybackRate = rate
   }, [rate, track])
+
+  useEffect(() => {
+    blockedRef.current = blocked
+    if (!blocked) return
+    autoplayPendingRef.current = false
+    resumeAfterChangeRef.current = false
+    wasPlayingBeforeSilentRef.current = false
+    audioRef.current?.pause()
+    setError(null)
+  }, [blocked])
 
   useEffect(() => {
     silentRef.current = silent
@@ -108,7 +121,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
   useEffect(() => {
     if (track === 'none' || silent) return
     const unlock = (event: Event) => {
-      if (!autoplayPendingRef.current || silentRef.current) return
+      if (!autoplayPendingRef.current || silentRef.current || blockedRef.current) return
       if (event.target instanceof Node && playButtonRef.current?.contains(event.target)) return
       void attemptPlayback()
     }
@@ -136,7 +149,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
 
   const changeTrack = useCallback((next: MusicSelection) => {
     const audio = audioRef.current
-    resumeAfterChangeRef.current = !silent && next !== 'none' && Boolean(audio && (!audio.paused || autoplayPendingRef.current))
+    resumeAfterChangeRef.current = !silent && !blockedRef.current && next !== 'none' && Boolean(audio && (!audio.paused || autoplayPendingRef.current))
     autoplayPendingRef.current = false
     audio?.pause()
     setError(null)
@@ -145,7 +158,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
 
   const togglePlayback = useCallback(async () => {
     const audio = audioRef.current
-    if (!audio || track === 'none' || silent) return
+    if (!audio || track === 'none' || silent || blockedRef.current) return
     if (!audio.paused) {
       pause()
       return
@@ -156,7 +169,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
 
   const setPlayback = useCallback(async (next: boolean) => {
     const audio = audioRef.current
-    if (!audio || track === 'none' || silent) return
+    if (!audio || track === 'none' || silent || blockedRef.current) return
     if (!next) {
       pause()
       return
@@ -194,7 +207,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(funct
           className="music-player__play"
           type="button"
           onClick={() => void togglePlayback()}
-          disabled={track === 'none' || silent}
+          disabled={track === 'none' || silent || blocked}
           aria-label={playing ? copy.musicPauseLabel : copy.musicPlayLabel}
           title={playing ? copy.musicPauseLabel : copy.musicPlayLabel}
         >

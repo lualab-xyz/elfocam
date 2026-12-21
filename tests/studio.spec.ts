@@ -225,8 +225,8 @@ test('test_FEAT0011_REQ11_REQ12_REQ13_views_are_exclusive_and_hash_routes_reload
   await expect(page).toHaveURL(/#\/juegos$/)
   await expect(page.locator('.hub-view')).toBeVisible()
   await expect(page.locator('.landing-hero')).toHaveCount(0)
-  await expect(page.locator('.hub-card--active')).toHaveCount(2)
-  await expect(page.locator('.hub-card--soon')).toHaveCount(3)
+  await expect(page.locator('.hub-card--active')).toHaveCount(3)
+  await expect(page.locator('.hub-card--soon')).toHaveCount(2)
 
   await page.locator('.hub-card--create').click()
   await expect(page).toHaveURL(/#\/crear$/)
@@ -373,7 +373,8 @@ test('test_FEAT0011_REQ21_REQ22_REQ23_REQ34_REQ71_landing_play_hub_cards_and_sha
   await page.getByRole('link', { name: 'Jugar', exact: true }).click()
   await expect(page.locator('.hub-card--create')).toContainText('Crea tu vídeo')
   await expect(page.locator('.hub-card--snap')).toContainText('Elfo Snap')
-  await expect(page.locator('.hub-card--soon')).toHaveCount(3)
+  await expect(page.locator('.hub-card--musical')).toContainText('Elfo Musical')
+  await expect(page.locator('.hub-card--soon')).toHaveCount(2)
   await expect(page.locator('.music-player__select:visible')).toHaveCount(1)
 
   await page.locator('.hub-card--create').click()
@@ -2053,9 +2054,10 @@ test('test_FEAT0008_REQ25_REQ26_FEAT0007_REQ22_REQ31_FEAT0011_REQ21_REQ31_REQ61_
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
     }
   })
-  expect(hub).toEqual({ count: 5, active: 2, soon: 3, inside: true, fits: true, overflowX: 0 })
+  expect(hub).toEqual({ count: 5, active: 3, soon: 2, inside: true, fits: true, overflowX: 0 })
   await expect(page.locator('.hub-card--create')).toContainText('Crea tu vídeo')
   await expect(page.locator('.hub-card--snap')).toContainText('Elfo Snap')
+  await expect(page.locator('.hub-card--musical')).toContainText('Elfo Musical')
   await expect(page.locator('.hub-card--soon').first()).toContainText('Próximamente')
   await expect(page.locator('.hub-card--soon').first()).toHaveAttribute('aria-disabled', 'true')
   await expect(page.locator('.hub-card--soon a, .hub-card--soon button')).toHaveCount(0)
