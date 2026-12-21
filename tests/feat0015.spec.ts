@@ -549,6 +549,69 @@ test('test_FEAT0015_REQ51_english_accessible_names_for_webcam_music_and_filter',
   await expect(filterDialog).toHaveCount(0)
 })
 
+for (const [width, height] of [[480, 800], [390, 844], [360, 800], [320, 720]] as const) {
+  test(`test_FEAT0015_REQ54_snap_fullscreen_topbar_stays_single_row_${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const panel = await openSnap(page)
+    await panel.getByRole('button', { name: 'Pantalla completa', exact: true }).click()
+    const studio = panel.locator('.sandbox-studio')
+    await expect(studio).toHaveClass(/is-fullscreen/)
+
+    const layout = await studio.evaluate((element) => {
+      const buttons = [...element.querySelectorAll<HTMLButtonElement>('.sandbox-topbar__actions button')]
+      return {
+        buttons: buttons.map((button) => {
+          const box = button.getBoundingClientRect()
+          return {
+            centerX: box.left + box.width / 2,
+            centerY: box.top + box.height / 2,
+            left: box.left,
+            right: box.right,
+            height: box.height,
+          }
+        }),
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      }
+    })
+
+    expect(layout.buttons).toHaveLength(10)
+    const centerYs = layout.buttons.map((button) => button.centerY)
+    expect(Math.max(...centerYs) - Math.min(...centerYs)).toBeLessThanOrEqual(1.5)
+    for (const button of layout.buttons) {
+      expect(button.left).toBeGreaterThanOrEqual(0)
+      expect(button.right).toBeLessThanOrEqual(width)
+      expect(button.height).toBeLessThanOrEqual(34)
+    }
+    expect(layout.overflowX).toBeLessThanOrEqual(0)
+  })
+}
+
+for (const [width, height] of [[1440, 1000], [390, 844], [360, 800], [320, 700]] as const) {
+  test(`test_FEAT0015_REQ53_snap_popups_are_centered_${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const panel = await openSnap(page)
+    const expectCentered = async (locator: ReturnType<typeof panel.getByRole>) => {
+      const box = await locator.boundingBox()
+      expect(box).not.toBeNull()
+      expect(Math.abs(box!.x + box!.width / 2 - width / 2)).toBeLessThanOrEqual(1)
+      expect(Math.abs(box!.y + box!.height / 2 - height / 2)).toBeLessThanOrEqual(1)
+    }
+
+    await panel.locator('.palette-button--music').click()
+    const musicDialog = panel.getByRole('dialog', { name: 'Música' })
+    await expect(musicDialog).toBeVisible()
+    await expectCentered(musicDialog)
+    await page.keyboard.press('Escape')
+    await expect(musicDialog).toHaveCount(0)
+
+    await panel.getByRole('tab', { name: 'Edición', exact: true }).click()
+    await panel.getByRole('button', { name: 'Filtro de cámara', exact: true }).click()
+    const filterDialog = panel.getByRole('dialog', { name: 'Filtro de cámara' })
+    await expect(filterDialog).toBeVisible()
+    await expectCentered(filterDialog)
+  })
+}
+
 for (const [width, height] of [[1440, 1000], [390, 844], [360, 800], [320, 700]] as const) {
   test(`test_FEAT0015_REQ51_snap_popups_fit_without_scroll_or_overflow_${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })

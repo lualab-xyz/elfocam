@@ -2138,8 +2138,9 @@
 }
 .sandbox-popup {
   position: fixed;
-  right: 12px;
-  bottom: 84px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   z-index: 90;
   display: grid;
   gap: 12px;
@@ -2348,9 +2349,12 @@
 }
 
 @media (max-width: 480px) {
-  .snap-page .sandbox-topbar__actions { gap: 3px; }
+  .snap-page .sandbox-topbar__actions,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-topbar__actions { gap: 3px; }
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-topbar__actions { flex-wrap: nowrap; justify-content: center; }
   .snap-page .sandbox-topbar__group { flex-wrap: nowrap; gap: 2px; }
-  .snap-page .sandbox-topbar__actions .button {
+  .snap-page .sandbox-topbar__actions .button,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-topbar__actions .button {
     flex: 0 0 31px;
     min-width: 31px;
     max-width: 31px;
@@ -2358,14 +2362,19 @@
     min-height: 31px;
     height: 31px;
   }
-  .snap-page .sandbox-topbar__actions .button svg { width: 16px; height: 16px; }
-  .snap-page .sandbox-format { flex: 0 0 52px; height: 31px; padding: 1px; gap: 1px; }
-  .snap-page .sandbox-format button { height: 27px; }
+  .snap-page .sandbox-topbar__actions .button svg,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-topbar__actions .button svg { width: 16px; height: 16px; }
+  .snap-page .sandbox-format,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-format { flex: 0 0 52px; height: 31px; padding: 1px; gap: 1px; }
+  .snap-page .sandbox-format button,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-format button { flex: 1 1 0; width: auto; min-width: 0; height: 27px; }
 }
 
 @media (max-width: 340px) {
-  .snap-page .sandbox-topbar__actions { gap: 2px; }
-  .snap-page .sandbox-topbar__actions .button {
+  .snap-page .sandbox-topbar__actions,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-topbar__actions { gap: 2px; }
+  .snap-page .sandbox-topbar__actions .button,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-topbar__actions .button {
     flex: 0 0 27px;
     min-width: 27px;
     max-width: 27px;
@@ -2373,7 +2382,10 @@
     min-height: 27px;
     height: 27px;
   }
-  .snap-page .sandbox-topbar__actions .button svg { width: 14px; height: 14px; }
-  .snap-page .sandbox-format { flex: 0 0 44px; height: 27px; }
-  .snap-page .sandbox-format button { height: 23px; }
+  .snap-page .sandbox-topbar__actions .button svg,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-topbar__actions .button svg { width: 14px; height: 14px; }
+  .snap-page .sandbox-format,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-format { flex: 0 0 44px; height: 27px; }
+  .snap-page .sandbox-format button,
+  .snap-page .sandbox-studio.is-fullscreen .sandbox-format button { height: 23px; }
 }

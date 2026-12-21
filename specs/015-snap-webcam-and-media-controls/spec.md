@@ -42,6 +42,8 @@ Elfo Snap incorpora un fondo de webcam en directo con conmutación entre cámara
 
 - **FEAT-0015:REQ-5.1** — Todos los controles nuevos tienen textos y nombres accesibles en español e inglés, funcionan con teclado y exponen estado (`aria-pressed`, `aria-expanded`, `disabled` o `role="alert"`/`status` según corresponda). Los popups no tapan de forma permanente la escena, no provocan desbordamiento horizontal y Elfo Snap sigue sin scroll de página en escritorio, 320 px y 390 px.
 - **FEAT-0015:REQ-5.2** — El resto de controles y comportamientos de Elfo Snap se mantienen: selección y colocación de acciones, dado, gravedad, pausa, PNG, grabación de 3/5/10 s, pantalla completa, foto de fondo y cambio de orientación.
+- **FEAT-0015:REQ-5.3** — Los popups de música y filtro se muestran centrados horizontal y verticalmente en el viewport, tanto en escritorio como en móvil, en lugar de anclados a una esquina o al botón que los abre. Conservan su tamaño máximo y siguen cabiendo sin desbordamiento en 320 px y 390 px.
+- **FEAT-0015:REQ-5.4** — En Elfo Snap a pantalla completa en móvil (hasta 480 px de ancho), todos los controles de la barra superior —orientación, foto, webcam, reinicio, ayuda, pausa, PNG, vídeo y salida— se muestran en una única fila sin salto de línea ni desbordamiento, con botones compactos de altura máxima 34 px (≤30 px por debajo de 340 px).
 
 ## Fuera de alcance
 

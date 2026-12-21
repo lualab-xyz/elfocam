@@ -9,5 +9,7 @@ Especificación: [spec.md](./spec.md)
 - [x] T5 Textos ES/EN, accesibilidad, cierre de popups y responsive sin scroll a 320/390 px — refs FEAT-0015:REQ-5.1–5.2
 - [x] T6 Tests Playwright de webcam, micrófono, música, filtro y regresiones con dispositivos falsos de medios — refs FEAT-0015:REQ-1.1–5.2
 - [x] T7 Alinear specs afectadas (FEAT-0003, FEAT-0004 y FEAT-0011) y contexto de tarea — refs FEAT-0015:REQ-1.1–5.2
+- [x] T8 Centrar los popups de música y filtro en el viewport en escritorio y móvil — refs FEAT-0015:REQ-5.3
+- [x] T9 Mantener en una sola fila los controles de la topbar de Elfo Snap en pantalla completa móvil con tamaño compacto — refs FEAT-0015:REQ-5.4
 
-Verificación: `npm run lint` (0 errores, 2 avisos preexistentes), `npm run build` (OK) y Playwright `npx playwright test --reporter=line` (98/98 verdes) — 2026-12-20.
+Verificación: `npm run lint` (0 errores, 2 avisos preexistentes), `npm run build` (OK), Playwright `tests/feat0015.spec.ts` (21/21 verdes) y `tests/studio.spec.ts -g fullscreen` (7/7 verdes) — 2026-12-21.
