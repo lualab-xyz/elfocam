@@ -177,7 +177,7 @@ test('test_FEAT0017_REQ41_REQ42_REQ43_REQ51_initial_state_song_selector_and_mode
   await expect(musical(page)).toHaveAttribute('data-step', '0')
   await expect(musical(page)).toHaveAttribute('data-phase', 'playing')
   await waitForInput(page)
-  await expect(musical(page)).toHaveAttribute('data-chunk-total', '6')
+  await expect(musical(page)).toHaveAttribute('data-chunk-total', '5')
 
   await page.getByRole('button', { name: 'Desafío' }).click()
   await expect(musical(page)).toHaveAttribute('data-mode', 'challenge')
@@ -199,7 +199,8 @@ test('test_FEAT0017_REQ52_REQ53_REQ54_practice_chunks_hints_wrong_key_replay_and
   await waitForInput(page)
   await expect(musical(page)).toHaveAttribute('data-chunk-index', '0')
   await expect(musical(page)).toHaveAttribute('data-expected-midi', '67')
-  await expect(page.locator('.musical-progress')).toContainText('Fragmento 1 de 6')
+  await expect(page.locator('.musical-progress')).toContainText('Fragmento 1 de 5')
+  await expect(page.locator('.musical-progress')).toContainText('Nota 1 de 4')
   await expect(page.locator('.musical-key.is-hint')).toHaveCount(3)
   await expect(page.locator('.musical-key.is-hint[data-key-midi="67"]')).toHaveCount(1)
   await expect(page.locator('.musical-key.is-hint[data-key-midi="69"]')).toHaveCount(1)
@@ -237,7 +238,9 @@ test('test_FEAT0017_REQ52_REQ53_REQ54_practice_chunks_hints_wrong_key_replay_and
   await expect(musical(page)).toHaveAttribute('data-chunk-index', '1', { timeout: 4_000 })
   await waitForInput(page, 6_000)
   await expect(musical(page)).toHaveAttribute('data-chunk-index', '1')
-  await expect(page.locator('.musical-progress')).toContainText('Fragmento 2 de 6')
+  await expect(page.locator('.musical-progress')).toContainText('Fragmento 2 de 5')
+  await expect(page.locator('.musical-progress')).toContainText('Nota 1 de 4')
+  await expect(musical(page)).toHaveAttribute('data-progress', '4/23')
   await expect(page.locator('.musical-key.is-hint[data-key-midi="67"]')).toHaveCount(1)
 })
 
@@ -245,15 +248,21 @@ test('test_FEAT0017_REQ54_practice_song_completion_celebrates_and_allows_repeat'
   test.setTimeout(90_000)
   await page.goto('./#/musical')
   await waitForInput(page)
-  await expect(musical(page)).toHaveAttribute('data-chunk-total', '6')
-  for (let chunk = 0; chunk < 6; chunk += 1) {
+  await expect(musical(page)).toHaveAttribute('data-chunk-total', '4')
+  const chunkSizes = [6, 5, 7, 6]
+  let completedNotes = 0
+  for (let chunk = 0; chunk < chunkSizes.length; chunk += 1) {
     await waitForInput(page, 8_000)
     await expect(musical(page)).toHaveAttribute('data-chunk-index', String(chunk))
-    for (let index = 0; index < 4; index += 1) {
+    await expect(musical(page)).toHaveAttribute('data-progress', `${completedNotes}/24`)
+    await expect(page.locator('.musical-progress')).toContainText(`Fragmento ${chunk + 1} de 4`)
+    await expect(page.locator('.musical-progress')).toContainText(`Nota 1 de ${chunkSizes[chunk]}`)
+    for (let index = 0; index < chunkSizes[chunk]; index += 1) {
       const expected = await musical(page).getAttribute('data-expected-midi')
       await pressKey(page, expected!)
     }
-    if (chunk < 5) {
+    completedNotes += chunkSizes[chunk]
+    if (chunk < chunkSizes.length - 1) {
       await expect(musical(page)).toHaveAttribute('data-chunk-index', String(chunk + 1), { timeout: 4_000 })
     }
   }
@@ -266,7 +275,27 @@ test('test_FEAT0017_REQ54_practice_song_completion_celebrates_and_allows_repeat'
   await expect(musical(page)).toHaveAttribute('data-chunk-index', '0')
   await expect(musical(page)).toHaveAttribute('data-phase', 'playing')
   await waitForInput(page)
-  await expect(page.locator('.musical-progress')).toContainText('Fragmento 1 de 6')
+  await expect(page.locator('.musical-progress')).toContainText('Fragmento 1 de 4')
+  await expect(page.locator('.musical-progress')).toContainText('Nota 1 de 6')
+})
+
+test('test_FEAT0017_REQ52_phrase_chunks_follow_musical_phrasing_for_every_song', async ({ page }) => {
+  await page.goto('./#/musical')
+  await waitForInput(page)
+  const songs = [
+    { id: 'jingle-bells', chunks: 4, firstSize: 6 },
+    { id: 'deck-the-halls', chunks: 6, firstSize: 4 },
+    { id: 'noche-de-paz', chunks: 5, firstSize: 4 },
+    { id: 'campana-sobre-campana', chunks: 5, firstSize: 7 },
+    { id: 'los-peces-en-el-rio', chunks: 7, firstSize: 4 },
+  ]
+  const selector = page.locator('.musical-song select')
+  for (const song of songs) {
+    await selector.selectOption(song.id)
+    await expect(musical(page)).toHaveAttribute('data-song', song.id)
+    await expect(musical(page)).toHaveAttribute('data-chunk-total', String(song.chunks))
+    await expect(page.locator('.musical-progress')).toContainText(`Fragmento 1 de ${song.chunks} · Nota 1 de ${song.firstSize}`)
+  }
 })
 
 test('test_FEAT0017_REQ55_challenge_shows_only_first_key_restarts_on_wrong_and_completes', async ({ page }) => {

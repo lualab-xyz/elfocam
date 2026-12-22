@@ -17,6 +17,7 @@ export interface MusicalSong {
   id: MusicalSongId
   title: Record<Language, string>
   notes: MusicalNote[]
+  chunkLengths: readonly number[]
 }
 
 export interface MusicalKey {
@@ -28,7 +29,6 @@ export interface MusicalKey {
 
 export const MUSICAL_MIN_MIDI = 60
 export const MUSICAL_MAX_MIDI = 100
-export const MUSICAL_CHUNK_SIZE = 4
 export const MUSICAL_WHITE_KEY_COUNT = 24
 export const MUSICAL_BLACK_KEY_COUNT = 17
 
@@ -97,6 +97,7 @@ export const MUSICAL_SONGS: readonly MusicalSong[] = [
     notes: melody(
       'E5 E5 E5:0.48 E5 E5 E5:0.48 E5 G5 C5 D5 E5:0.52 F5 F5 F5:0.48 F5 F5 E5 E5:0.48 E5 D5 D5 E5:0.55 D5 G5:0.65',
     ),
+    chunkLengths: [6, 5, 7, 6],
   },
   {
     id: 'deck-the-halls',
@@ -104,6 +105,7 @@ export const MUSICAL_SONGS: readonly MusicalSong[] = [
     notes: melody(
       'C5 C5 C5 C5:0.45 C5 D5 C5 B4:0.45 A4 A4 A4 A4:0.45 A4 B4 A4 G4:0.45 F4 G4 A4 B4:0.45 C5 D5 E5 F5:0.6',
     ),
+    chunkLengths: [4, 4, 4, 4, 4, 4],
   },
   {
     id: 'noche-de-paz',
@@ -111,6 +113,7 @@ export const MUSICAL_SONGS: readonly MusicalSong[] = [
     notes: melody(
       'G4:0.4 A4 G4 E4:0.6 G4:0.4 A4 G4 E4:0.6 D5:0.45 D5 B4:0.55 C5:0.45 C5 G4:0.55 A4 A4 C5 B4:0.55 A4 G4 A4 G4 E4:0.65',
     ),
+    chunkLengths: [4, 4, 6, 4, 5],
   },
   {
     id: 'campana-sobre-campana',
@@ -118,6 +121,7 @@ export const MUSICAL_SONGS: readonly MusicalSong[] = [
     notes: melody(
       'G4 G4 G4 A4 G4 F4 E4:0.55 G4 G4 G4 A4 G4 F4 E4:0.55 C5 B4 A4 G4 A4 G4 F4 E4:0.55 D4 E4 F4 G4:0.65',
     ),
+    chunkLengths: [7, 7, 4, 4, 4],
   },
   {
     id: 'los-peces-en-el-rio',
@@ -125,6 +129,7 @@ export const MUSICAL_SONGS: readonly MusicalSong[] = [
     notes: melody(
       'E5 E5 D5 C5:0.45 D5 E5 E5 D5:0.45 C5 D5 E5 D5:0.45 C5 B4 C5 D5:0.45 C5 B4 A4 G4:0.45 A4 B4 C5 D5:0.5 E5 D5 C5:0.6',
     ),
+    chunkLengths: [4, 4, 4, 4, 4, 4, 3],
   },
 ]
 
@@ -142,11 +147,15 @@ export function findMusicalSong(id: MusicalSongId): MusicalSong {
   return MUSICAL_SONGS.find((song) => song.id === id) ?? MUSICAL_SONGS[0]
 }
 
-export function splitIntoChunks(notes: readonly MusicalNote[], size = MUSICAL_CHUNK_SIZE): MusicalNote[][] {
+export function splitIntoChunks(notes: readonly MusicalNote[], chunkLengths: readonly number[]): MusicalNote[][] {
   const chunks: MusicalNote[][] = []
-  for (let index = 0; index < notes.length; index += size) {
-    chunks.push(notes.slice(index, index + size))
-  }
+  let offset = 0
+  chunkLengths.forEach((length) => {
+    if (length <= 0) return
+    chunks.push(notes.slice(offset, offset + length))
+    offset += length
+  })
+  if (offset < notes.length) chunks.push(notes.slice(offset))
   return chunks
 }
 

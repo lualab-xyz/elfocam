@@ -38,7 +38,7 @@ Nuevo minijuego de piano navideño en formato apaisado. El jugador aprende villa
 ### 5. Modos de juego
 
 - **FEAT-0017:REQ-5.1** — Hay tres modos seleccionables: Práctica, Desafío y Libre. Al entrar se inicia Práctica con la primera canción. Cambiar de modo reinicia el progreso y actualiza las pistas disponibles. En Libre no hay canción activa ni estados de error.
-- **FEAT-0017:REQ-5.2** — En Práctica la canción se divide en fragmentos consecutivos de 4 notas (el último, las restantes). La app reproduce el fragmento actual iluminando cada tecla, y después el jugador debe repetirlo.
+- **FEAT-0017:REQ-5.2** — En Práctica la canción se divide en fragmentos consecutivos que respetan el fraseo musical de cada villancico (el último, las notas restantes); cada canción define sus bloques y ninguno parte una frase melódica. La app reproduce el fragmento actual iluminando cada tecla, y después el jugador debe repetirlo.
 - **FEAT-0017:REQ-5.3** — En Práctica se ven las teclas del fragmento actual como pistas, con la siguiente tecla esperada destacada. Al acertar se avanza; al fallar suena «mec», se marca la tecla incorrecta, se destaca la correcta y no se avanza hasta pulsarla. Hay un botón para escuchar de nuevo el fragmento.
 - **FEAT-0017:REQ-5.4** — Al completar un fragmento se avanza automáticamente al siguiente y se reproduce; al completar la canción se muestra una celebración con opción de repetir o cambiar de canción.
 - **FEAT-0017:REQ-5.5** — En Desafío solo se muestra el nombre de la canción y se destaca la primera tecla; no se muestran más pistas de notas. Al fallar suena «mec» y la canción se reinicia desde la primera nota, destacando de nuevo la primera tecla. Al completar todas las notas se muestra el éxito y se puede reiniciar.

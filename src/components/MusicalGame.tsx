@@ -4,7 +4,6 @@ import { getCopy } from '../i18n'
 import type { Language } from '../types'
 import { createMusicalAudioEngine, type MusicalAudioEngine } from '../lib/musicalAudio'
 import {
-  MUSICAL_CHUNK_SIZE,
   MUSICAL_KEYS,
   MUSICAL_SONGS,
   MUSICAL_WHITE_KEY_COUNT,
@@ -117,7 +116,7 @@ export function MusicalGame({ language }: MusicalGameProps) {
   const moodTimerRef = useRef<number | null>(null)
 
   const song = useMemo(() => findMusicalSong(songId), [songId])
-  const chunks = useMemo(() => splitIntoChunks(song.notes), [song])
+  const chunks = useMemo(() => splitIntoChunks(song.notes, song.chunkLengths), [song])
   const activeChunk = useMemo(
     () => chunks[Math.min(chunkIndex, chunks.length - 1)] ?? [],
     [chunkIndex, chunks],
@@ -169,7 +168,7 @@ export function MusicalGame({ language }: MusicalGameProps) {
   const playChunk = useCallback((index: number, targetSong: MusicalSong) => {
     clearTimers()
     const token = runTokenRef.current
-    const targetChunks = splitIntoChunks(targetSong.notes)
+    const targetChunks = splitIntoChunks(targetSong.notes, targetSong.chunkLengths)
     const chunk = targetChunks[index] ?? []
     setPhase('playing')
     setMood('playing')
@@ -420,8 +419,11 @@ export function MusicalGame({ language }: MusicalGameProps) {
   let progressValue = 'free'
   if (mode === 'practice') {
     const notePosition = Math.min(step + 1, activeChunk.length)
+    const completedNotes = chunks
+      .slice(0, chunkIndex)
+      .reduce((total, chunk) => total + chunk.length, 0)
     progressText = `${copy.musicalProgressChunk} ${chunkIndex + 1} ${copy.musicalProgressOf} ${chunks.length} · ${copy.musicalProgressNote} ${notePosition} ${copy.musicalProgressOf} ${activeChunk.length}`
-    progressValue = `${chunkIndex * MUSICAL_CHUNK_SIZE + Math.min(step, activeChunk.length)}/${totalNotes}`
+    progressValue = `${completedNotes + Math.min(step, activeChunk.length)}/${totalNotes}`
   } else if (mode === 'challenge') {
     const notePosition = Math.min(step + 1, totalNotes)
     progressText = `${copy.musicalProgressNote} ${notePosition} ${copy.musicalProgressOf} ${totalNotes}`
